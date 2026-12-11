@@ -1,11 +1,12 @@
 /** @type {import('next').NextConfig} */
 function getBackendUrl() {
+  const defaultBackend =
+    process.env.NODE_ENV === "production" ? "" : "http://127.0.0.1:3001";
+
   return (
     process.env.BACKEND_URL ||
     process.env.INTERNAL_API_URL ||
-    (process.env.NODE_ENV === "production"
-      ? "http://backend:3001"
-      : "http://127.0.0.1:3001")
+    defaultBackend
   ).replace(/\/$/, "");
 }
 
@@ -21,6 +22,8 @@ const nextConfig = {
   },
   async rewrites() {
     const target = getBackendUrl();
+    if (!target) return [];
+
     return [
       { source: "/api/:path*", destination: `${target}/api/:path*` },
       { source: "/uploads/:path*", destination: `${target}/uploads/:path*` },
@@ -36,8 +39,9 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            value: "camera=(), microphone=(), geolocation=(self)",
           },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
       },
     ];

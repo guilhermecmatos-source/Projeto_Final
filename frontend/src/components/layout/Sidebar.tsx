@@ -252,7 +252,7 @@ export default function Sidebar({ user, open = false, onClose }: SidebarProps) {
             onChange={(e) => {
               const newRole = e.target.value;
               const updatedUser = { ...(user ?? {}), role: newRole };
-              setStoredAuth(getStoredAuth().token, updatedUser as Record<string, unknown>);
+              setStoredAuth(getStoredAuth().token, updatedUser);
               window.location.reload();
             }}
             className="w-full cursor-pointer rounded border border-outline-variant bg-surface p-1.5 text-[10px] font-bold uppercase text-on-surface focus:outline-none"

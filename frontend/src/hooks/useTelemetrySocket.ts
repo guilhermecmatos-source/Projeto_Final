@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import type { TelemetryAlert } from "@/types";
+import { getSocketUrl } from "@/lib/socket-url";
 
 export function useTelemetrySocket(
   isAuthenticated: boolean,
@@ -17,8 +18,8 @@ export function useTelemetrySocket(
       return;
     }
 
-    const host = typeof window !== "undefined" ? window.location.hostname : "localhost";
-    const socketUrl = `http://${host}:3001`;
+    const socketUrl = getSocketUrl();
+    if (!socketUrl) return;
 
     console.log(`[socket] Conectando ao servidor WebSocket em ${socketUrl}...`);
     const socket = io(socketUrl, {

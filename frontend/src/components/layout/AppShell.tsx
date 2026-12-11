@@ -16,6 +16,7 @@ import { canAccessRoute, normalizeRole } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import type { TelemetryAlert } from "@/types";
 import { io } from "socket.io-client";
+import { getSocketUrl } from "@/lib/socket-url";
 
 interface AppShellProps {
   children: ReactNode;
@@ -64,18 +65,14 @@ export default function AppShell({
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const backendUrl =
-      typeof window !== "undefined" && window.location.hostname === "localhost"
-        ? "http://localhost:3001"
-        : "";
+    const socketUrl = getSocketUrl();
+    const socket = socketUrl ? io(socketUrl) : null;
 
-    const socket = io(backendUrl);
-
-    socket.on("connect", () => {
+    socket?.on("connect", () => {
       console.log("[ws] Conectado ao servidor Socket.io do backend");
     });
 
-    socket.on("telemetry-alert", (alert: any) => {
+    socket?.on("telemetry-alert", (alert: any) => {
       console.log("[ws] Alerta recebido via WS:", alert);
       // Disparar Toast visual imediato
       addToast(
@@ -105,7 +102,7 @@ export default function AppShell({
     window.addEventListener("new-toast", handleNewToast);
 
     return () => {
-      socket.disconnect();
+      socket?.disconnect();
       window.removeEventListener("new-toast", handleNewToast);
     };
   }, [isAuthenticated, addToast]);

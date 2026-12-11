@@ -10,8 +10,8 @@ import { setStoredAuth } from "@/lib/auth-storage";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@fleetai.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
@@ -24,12 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-
-    if (email.toLowerCase().includes("admin") && password !== "admin123") {
-      setError("Credenciais inválidas. Use admin@fleetai.com.br / admin123");
-      setLoading(false);
-      return;
-    }
 
     try {
       const { data } = await authApi.login(email.trim(), password);
@@ -46,7 +40,8 @@ export default function LoginPage() {
   };
 
   return (
-    <main 
+    <main
+      id="main-content"
       className="flex min-h-screen bg-black items-center justify-center relative"
       style={{
         backgroundImage: `url(${bgImage})`,
@@ -54,12 +49,15 @@ export default function LoginPage() {
         backgroundPosition: "center",
       }}
     >
-      <section className="flex w-full flex-col items-center justify-center p-4 md:p-8 relative z-10">
-        <div className="w-full max-w-[400px] rounded-3xl border border-outline-variant/20 bg-[#0c132b]/95 backdrop-blur-md p-10 shadow-2xl">
+      <section
+        aria-labelledby="login-title"
+        className="flex w-full flex-col items-center justify-center p-4 md:p-8 relative z-10"
+      >
+        <div className="w-full max-w-[400px] rounded-3xl border border-outline-variant/20 bg-[#0c132b]/95 backdrop-blur-md p-6 shadow-2xl sm:p-10">
           <header className="mb-8 text-center">
-            <h2 className="mb-2 text-2xl font-black text-white tracking-wide">Login</h2>
+            <h1 id="login-title" className="mb-2 text-2xl font-black text-white tracking-wide">Login</h1>
             <p className="text-[10px] font-medium text-slate-400">
-              Faça login com a porta de acesso ou as contas rápidas.
+              Entre com as credenciais da sua conta.
             </p>
           </header>
 
@@ -71,7 +69,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">
+              <label htmlFor="email" className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500">
                 Email
               </label>
               <div className="relative">
@@ -79,9 +77,10 @@ export default function LoginPage() {
                 <input
                   id="email"
                   type="email"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
+                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
                   placeholder="seu@email.com.br ou admin"
                   required
                 />
@@ -89,22 +88,25 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">
-                Password
+              <label htmlFor="password" className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-slate-500">
+                Senha
               </label>
               <div className="relative">
                 <Icon name="key" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm" />
                 <input
                   id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-10 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
+                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-10 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
                   placeholder="••••••••••"
                   required
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-pressed={showPassword}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition"
                 >

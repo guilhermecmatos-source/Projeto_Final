@@ -1,153 +1,102 @@
 # FleetAI — Gestão Inteligente de Frotas
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React-18-20232a?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/Node.js-20-43853D?style=for-the-badge&logo=node.js&logoColor=white" alt="Node.js" />
-  <img src="https://img.shields.io/badge/TypeScript-5.6-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/MySQL-8-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
-</p>
+Plataforma de gestão de frotas com interface operacional FleetAI. Este repositório contém a aplicação frontend; o backend/API descrito na arquitetura original não está incluído.
 
-## Sobre o Projeto
-
-Plataforma **Full Stack** de gestão de frotas com interface operacional (FleetAI), API REST e persistência em MySQL. O frontend é Next.js 14 com App Router; o backend é Node.js + Express + TypeScript.
-
-### Equipe
+## Equipe
 
 - **Guilherme Matos** — [GitHub](https://github.com/guilhermecmatos-source)
 - **Jeovana** — [GitHub](https://github.com/Jeovanalopesvalente)
 - **Wanderson** — [GitHub](https://github.com/rodrigues123321)
 - **Marco Túlio** — [GitHub](https://github.com/MarcoTuliops22)
 
----
+## Stack e estrutura
 
-## Arquitetura
+| Área | Localização | Tecnologia |
+|---|---|---|
+| Frontend | `frontend/` | Next.js 16 App Router, React 19, TypeScript, Tailwind CSS |
+| Testes unitários/componentes | `frontend/src/` | Vitest, Testing Library |
+| Testes E2E | `frontend/e2e/` | Playwright |
+| Documentação | `specs.md`, `doc/` | Especificações, componentes e testes |
 
-| Camada | Pasta | Stack |
-|--------|-------|-------|
-| Frontend | `frontend/` | Next.js 14, React 18, TypeScript, Tailwind CSS, Axios |
-| Backend | `backend/` | Node.js, Express, TypeScript, MySQL |
-
-### Documentação
-
-| Documento | Conteúdo |
-|-----------|----------|
-| [`specs.md`](specs.md) | Especificação frontend (requisitos, design system, estados, acessibilidade) |
-| [`doc/03-specs.md`](doc/03-specs.md) | Resumo da especificação frontend |
-| [`doc/testing.md`](doc/testing.md) | Plano de testes (unitários, componentes, E2E, a11y) |
-| [`doc/components.md`](doc/components.md) | Documentação de componentes reutilizáveis |
-
----
+O `docker-compose.yml` do projeto espera dependências e código de backend externos em `../Backend`; esse diretório não está neste repositório e o Compose não funciona como uma instalação isolada deste clone.
 
 ## Pré-requisitos
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (recomendado)
-- Ou Node.js 20+ e MySQL 8 para desenvolvimento local
-
----
-
-## Execução com Docker (recomendado)
-
-```bash
-git clone https://github.com/guilhermecmatos-source/Projeto_Final.git
-cd Projeto_Final
-cp .env.example .env
-docker compose up --build
-```
-
-| Serviço | URL |
-|---------|-----|
-| Frontend | http://localhost:3000 |
-| API (health) | http://localhost:3001/health |
-| Login padrão | `admin@fleetai.com` / `admin123` |
-
-O frontend aguarda o backend ficar saudável antes de iniciar.
-
----
+- Node.js 22 ou superior e npm.
+- API compatível hospedada separadamente para login, dados operacionais, uploads e integrações.
 
 ## Desenvolvimento local
 
 ```bash
-# Backend
-cd backend
-cp .env.example .env
-npm install
-npm run db:migrate
-npm run dev
-
-# Frontend (outro terminal)
 cd frontend
-cp .env.example .env
-npm install
+npm ci
 npm run dev
 ```
 
----
+O frontend abre em `http://localhost:3000`. Para encaminhar requisições a uma API local, crie `frontend/.env.local`:
 
-## Variáveis de ambiente
-
-### Raiz (`.env.example`)
-
-Variáveis Docker/MySQL compartilhadas.
-
-### Frontend (`frontend/.env.example`)
-
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `NEXT_PUBLIC_API_URL` | `/api` | Base URL da API no browser (proxy Next.js) |
-| `BACKEND_URL` | `http://127.0.0.1:3001` | URL do backend para rewrites (dev local) |
-
-### Backend (`backend/.env.example`)
-
-Configuração MySQL, JWT e porta da API.
-
----
-
-## Comandos — Frontend
-
-```bash
-cd frontend
-
-npm run dev          # Servidor de desenvolvimento (porta 3000)
-npm run build        # Build de produção
-npm run start        # Servidor de produção
-npm run lint         # ESLint (next lint)
-npm run test:unit    # Testes unitários e de componentes (Vitest)
-npm run test:unit:watch
-npm run test:e2e     # Testes E2E (Playwright — requer app rodando)
+```dotenv
+NEXT_PUBLIC_API_URL=/api
+BACKEND_URL=http://127.0.0.1:3001
 ```
 
-## Comandos — Backend
+O rewrite do Next.js encaminha `/api/*` e `/uploads/*` a `BACKEND_URL`. Sem uma API compatível e acessível, a interface carrega, mas login e operações que dependem de dados não funcionam.
+
+Para notificações em tempo real, configure opcionalmente `NEXT_PUBLIC_SOCKET_URL` com a origem da API Socket.IO. No desenvolvimento local, o frontend usa a porta `3001` do mesmo host por padrão. O servidor precisa aceitar conexões da origem do frontend.
+
+## Deploy na Netlify
+
+O [`netlify.toml`](netlify.toml) configura `frontend/` como diretório-base, executa `npm run build`, publica `.next`, seleciona Node.js 20, ativa o plugin oficial Next.js da Netlify e aplica cabeçalhos de segurança. Conecte o repositório à Netlify para iniciar os deploys; as configurações de build estão declaradas no arquivo.
+
+Configure as variáveis em **Site configuration → Environment variables**:
+
+| Variável | Visibilidade | Uso |
+|---|---|---|
+| `BACKEND_URL` | Apenas servidor | Origem HTTPS da API externa; destino dos rewrites `/api/*` e `/uploads/*` |
+| `NEXT_PUBLIC_API_URL` | Pública | Base de API usada pelo navegador; em geral `/api` |
+| `NEXT_PUBLIC_SOCKET_URL` | Pública, opcional | Origem HTTPS da API Socket.IO, se usada |
+
+`NEXT_PUBLIC_*` é incorporado ao JavaScript do navegador. Nunca coloque tokens, senhas, chaves privadas ou outros segredos nessas variáveis. Depois de alterar variáveis usadas no build, execute um novo deploy.
+
+**O deploy do frontend não publica o backend.** Para login, persistência de dados, uploads e notificações funcionarem, publique uma API compatível separadamente, configure `BACKEND_URL` com HTTPS e permita na API as origens do site Netlify. Se Socket.IO for utilizado, configure também `NEXT_PUBLIC_SOCKET_URL` com HTTPS. Não há domínio de produção nem API incluídos neste repositório, portanto não foram presumidos.
+
+Este é um portal operacional, não um site público de conteúdo: o frontend envia `noindex`, `robots.txt` desabilita indexação e `sitemap.xml` não lista rotas privadas. Se páginas públicas forem adicionadas futuramente, ajuste essas regras e inclua somente URLs públicas no sitemap. Confira os limites atuais da sua conta Netlify antes de publicar; disponibilidade e limites do plano gratuito podem mudar.
+
+## Scripts do frontend
+
+Execute em `frontend/`:
 
 ```bash
-cd backend
-
-npm run dev          # API em modo desenvolvimento
-npm run build        # Compilação TypeScript
-npm run db:migrate   # Migrações do banco
-npm run db:seed      # Dados iniciais
+npm run dev          # servidor de desenvolvimento
+npm run lint         # ESLint / regras Next.js
+npm run typecheck    # TypeScript sem emissão
+npm run test:unit    # testes unitários e de componentes
+npm run build        # build de produção Next.js
+npm run start        # servidor local de produção
+npm run test:e2e     # Playwright; requer frontend e API disponíveis
+npm audit            # auditoria das dependências npm
 ```
 
----
+O workflow [CI](.github/workflows/ci.yml) valida lint, TypeScript, testes unitários e build do frontend. Os E2E dependem de um backend configurado e não são executados na CI.
 
-## Funcionalidades principais
+## Funcionalidades documentadas
 
-- Dashboard operacional com KPIs, mapa e alertas
-- Gestão de veículos, motoristas e usuários (RBAC)
-- Viagens, logística, manutenção, abastecimento e inspeção
-- IA de suporte, inteligência e relatórios
-- Interface responsiva (mobile, tablet, desktop)
-- Temas acessíveis (alto contraste, baixa visão, daltônico)
-- Estados padronizados: loading, erro com retry, empty state
+- Dashboard operacional com KPIs, mapa e alertas.
+- Gestão de veículos, motoristas, usuários e permissões.
+- Viagens, logística, manutenção, abastecimento e inspeção.
+- Módulos de IA, inteligência e relatórios.
+- Interface responsiva, temas de acessibilidade e estados de carregamento/erro/vazio.
 
----
+As telas e fluxos que dependem de dados, autenticação ou serviços externos exigem o backend/API correspondente.
 
-## Testes
+## Documentação
 
-Após alterações no frontend, execute:
+- [`specs.md`](specs.md): especificação frontend.
+- [`doc/03-specs.md`](doc/03-specs.md): resumo de requisitos e critérios.
+- [`doc/testing.md`](doc/testing.md): plano e cobertura de testes.
+- [`doc/components.md`](doc/components.md): componentes reutilizáveis.
+- [`doc/security-audit.md`](doc/security-audit.md): revisão de segurança previamente registrada.
 
-```bash
-cd frontend && npm run test:unit && npm run lint
-```
+## Licença
 
-Detalhes em [`doc/testing.md`](doc/testing.md).
+Distribuído sob a licença [MIT](LICENSE).

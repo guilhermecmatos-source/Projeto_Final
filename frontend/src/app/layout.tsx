@@ -12,6 +12,10 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "FleetAI - Gestão Inteligente de Frotas",
   description: "Plataforma de mobilidade, logística e gestão de frotas com IA",
+  robots: {
+    index: false,
+    follow: false,
+  },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

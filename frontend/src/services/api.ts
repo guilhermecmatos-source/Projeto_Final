@@ -9,9 +9,9 @@ function resolveApiBaseUrl(): string {
   if (publicUrl?.startsWith("http")) return publicUrl;
   const backend =
     process.env.BACKEND_URL ||
-    process.env.INTERNAL_API_URL ||
-    "http://127.0.0.1:3001";
-  return `${backend.replace(/\/$/, "")}/api`;
+    process.env.INTERNAL_API_URL;
+  if (backend) return `${backend.replace(/\/$/, "")}/api`;
+  return process.env.NODE_ENV === "production" ? publicUrl || "/api" : "http://127.0.0.1:3001/api";
 }
 
 /** Browser: /api (rewrite Next → backend). SSR/Docker: BACKEND_URL direto. */
