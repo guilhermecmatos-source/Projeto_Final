@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import type { TelemetryAlert } from "@/types";
+import { getSocketUrl } from "@/lib/socket-url";
 
 export function useTelemetrySocket(
   isAuthenticated: boolean,
@@ -17,10 +18,9 @@ export function useTelemetrySocket(
       return;
     }
 
-    const host = typeof window !== "undefined" ? window.location.hostname : "localhost";
-    const socketUrl = `http://${host}:3001`;
+    const socketUrl = getSocketUrl();
+    if (!socketUrl) return;
 
-    console.log(`[socket] Conectando ao servidor WebSocket em ${socketUrl}...`);
     const socket = io(socketUrl, {
       transports: ["websocket", "polling"],
       autoConnect: true,
@@ -29,29 +29,26 @@ export function useTelemetrySocket(
       reconnectionDelay: 2000,
     });
 
-    socket.on("connect", () => {
-      console.log(`[socket] Conectado ao servidor WebSocket com ID: ${socket.id}`);
-    });
-
-    socket.on("telemetry_alert", (alert: TelemetryAlert) => {
-      console.log("[socket] Alerta de telemetria recebido:", alert);
+    const handleIncomingAlert = (alert: TelemetryAlert) => {
       onAlert(alert);
-    });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("ws-telemetry-alert", { detail: alert }));
+      }
+    };
+
+    socket.on("telemetry_alert", handleIncomingAlert);
+    socket.on("telemetry-alert", handleIncomingAlert);
 
     socket.on("connect_error", (error) => {
-      console.warn("[socket] Erro na conexão do WebSocket:", error);
-    });
-
-    socket.on("disconnect", (reason) => {
-      console.log("[socket] Desconectado do WebSocket:", reason);
+      if (process.env.NODE_ENV === "development") {
+        console.warn("[socket] Erro na conexão do WebSocket:", error.message);
+      }
     });
 
     socketRef.current = socket;
 
     return () => {
-      if (socket.connected) {
-        socket.disconnect();
-      }
+      socket.disconnect();
       socketRef.current = null;
     };
   }, [isAuthenticated, onAlert]);

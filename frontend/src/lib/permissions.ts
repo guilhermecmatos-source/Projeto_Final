@@ -24,8 +24,12 @@ export function normalizeRole(role?: string): FleetRole {
 
 const ROUTE_PERMISSIONS: Record<string, FleetRole[]> = {
   "/dashboard": ["administrador", "gestor", "motorista", "solicitante"],
+  "/travels": ["administrador", "gestor", "motorista", "solicitante"],
   "/command-center": ["administrador", "gestor"],
+  "/cockpit": ["administrador", "gestor"],
   "/users": ["administrador"],
+  "/comercial": ["administrador"],
+  "/admin-solicitacoes": ["administrador", "gestor"],
   "/vehicles": ["administrador", "gestor"],
   "/drivers": ["administrador", "gestor"],
   "/logistics": ["administrador", "gestor", "motorista"],
@@ -34,8 +38,10 @@ const ROUTE_PERMISSIONS: Record<string, FleetRole[]> = {
   "/inspection": ["administrador", "gestor", "motorista"],
   "/reports": ["administrador", "gestor"],
   "/bi": ["administrador", "gestor"],
+  "/intelligence": ["administrador", "gestor"],
   "/documents": ["administrador", "gestor"],
   "/copilot": ["administrador", "gestor"],
+  "/marketplace": ["administrador", "gestor", "solicitante"],
   "/mobile": ["administrador", "gestor", "motorista", "solicitante"],
   "/notifications": ["administrador", "gestor", "motorista", "solicitante"],
   "/perfis": ["administrador"],

@@ -26,7 +26,7 @@ export function getStoredAuth(): StoredAuth {
   }
 }
 
-export function setStoredAuth(token: string | null, user: Record<string, unknown> | null) {
+export function setStoredAuth(token: string | null, user: object | null) {
   if (!isBrowser()) return;
 
   if (token) {

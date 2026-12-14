@@ -7,11 +7,11 @@ function resolveApiBaseUrl(): string {
     return publicUrl || "/api";
   }
   if (publicUrl?.startsWith("http")) return publicUrl;
-  const backend =
-    process.env.BACKEND_URL ||
-    process.env.INTERNAL_API_URL ||
-    "http://127.0.0.1:3001";
-  return `${backend.replace(/\/$/, "")}/api`;
+  const backend = process.env.BACKEND_URL || process.env.INTERNAL_API_URL;
+  if (backend) return `${backend.replace(/\/$/, "")}/api`;
+  return process.env.NODE_ENV === "production"
+    ? publicUrl || "/api"
+    : "http://127.0.0.1:3001/api";
 }
 
 /** Browser: /api (rewrite Next → backend). SSR/Docker: BACKEND_URL direto. */
@@ -49,8 +49,8 @@ export default api;
 export const authApi = {
   login: (email: string, password: string) =>
     api.post("/auth/login", { email, password }),
-  register: (name: string, email: string, password: string) =>
-    api.post("/auth/register", { name, email, password }),
+  register: (name: string, email: string, password: string, role?: string) =>
+    api.post("/auth/register", { name, email, password, role }),
   logout: () => api.post("/auth/logout"),
   me: () => api.get("/auth/me"),
 };
