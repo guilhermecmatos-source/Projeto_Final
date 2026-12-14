@@ -5,28 +5,36 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AuthHero from "@/components/auth/AuthHero";
 import { authApi } from "@/services/api";
-import { setStoredAuth } from "@/lib/auth-storage";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const bgImage = "/images/login-bg.jpg";
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
+    setSuccess("");
     setLoading(true);
-    const form = new FormData(e.currentTarget);
+    const formEl = e.currentTarget;
+    const form = new FormData(formEl);
     try {
       const res = await authApi.register(
         String(form.get("name")),
         String(form.get("email")),
-        String(form.get("password"))
+        String(form.get("password")),
+        String(form.get("role") || "solicitante")
       );
-      setStoredAuth(res.data.token, res.data.user);
-      router.push("/dashboard");
+      // Auto-cadastro fica pendente de aprovação: não há token nem sessão.
+      setSuccess(
+        res.data?.message ||
+          "Solicitação enviada. Aguarde a aprovação do administrador para entrar."
+      );
+      formEl.reset();
+      setTimeout(() => router.push("/login"), 2500);
     } catch (err: unknown) {
       setError(
         (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
@@ -53,13 +61,19 @@ export default function RegisterPage() {
           <header className="mb-8 text-center">
             <h2 className="mb-2 text-2xl font-black text-white tracking-wide">Crie conta</h2>
             <p className="text-[10px] font-medium text-slate-400">
-              Solicite acesso de Administrador, Gestor ou Motorista.
+              Solicite acesso como Solicitante ou Motorista.
             </p>
           </header>
 
           {error && (
             <div role="alert" className="mb-4 rounded-lg bg-error/20 border border-error/50 p-3 text-[11px] font-medium text-error">
               {error}
+            </div>
+          )}
+
+          {success && (
+            <div role="status" className="mb-4 rounded-lg bg-emerald-500/15 border border-emerald-500/40 p-3 text-[11px] font-medium text-emerald-300">
+              {success}
             </div>
           )}
 
@@ -84,15 +98,14 @@ export default function RegisterPage() {
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">Menu de Cargo rbac</label>
+              <label className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">Perfil solicitado</label>
               <select 
                 name="role" 
                 className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 px-4 py-3 text-xs text-white focus:outline-none focus:border-blue-500/50 transition appearance-none" 
-                defaultValue="administrador"
+                defaultValue="solicitante"
               >
-                <option value="administrador">Administrador de Controle</option>
-                <option value="gestor">Gestor de Logística</option>
-                <option value="solicitante">Solicitante (Motorista)</option>
+                <option value="solicitante">Solicitante</option>
+                <option value="motorista">Motorista</option>
               </select>
             </div>
             <div>

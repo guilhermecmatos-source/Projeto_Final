@@ -13,7 +13,7 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ../Backend/docker/mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./backend/docker/mysql/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test:
         [
@@ -26,7 +26,7 @@ services:
       start_period: 30s
 
   backend:
-    build: ../Backend
+    build: ./backend
     container_name: fleet_backend
     restart: unless-stopped
     ports:
@@ -41,6 +41,7 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD:-fleet_pass}
       DB_NAME: ${MYSQL_DATABASE:-fleet_db}
       JWT_SECRET: ${JWT_SECRET:-fleet-platform-jwt-secret-dev}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       NODE_ENV: development
       DB_WAIT_RETRIES: 60
       DB_WAIT_INTERVAL: 2
@@ -61,8 +62,8 @@ services:
       retries: 15
       start_period: 60s
     volumes:
-      - ../Backend/src:/app/src
-      - ../Backend/scripts:/app/scripts
+      - ./backend/src:/app/src
+      - ./backend/scripts:/app/scripts
       - backend_uploads:/app/uploads
     command: ["node", "scripts/docker-start.js"]
 

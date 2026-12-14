@@ -44,3 +44,31 @@ export const upload = multer({
 export function getUploadPublicPath(filename: string): string {
   return `/uploads/${filename}`;
 }
+
+export function getUploadDir(): string {
+  return UPLOAD_DIR;
+}
+
+/**
+ * Confina o nome de arquivo ao diretório de uploads.
+ * Retorna null para nomes com separadores, `..` ou qualquer path fora da pasta.
+ */
+export function resolveUploadFilePath(filename: string): string | null {
+  if (!filename || filename.includes("\0")) return null;
+  if (filename !== path.basename(filename)) return null;
+  const base = path.resolve(UPLOAD_DIR);
+  const resolved = path.resolve(base, filename);
+  if (resolved !== path.join(base, filename)) return null;
+  if (!resolved.startsWith(base + path.sep)) return null;
+  return resolved;
+}
+
+export function removeUploadedFile(filename: string): void {
+  const filePath = resolveUploadFilePath(filename);
+  if (!filePath) return;
+  try {
+    fs.unlinkSync(filePath);
+  } catch {
+    // Arquivo já removido ou inacessível: nada a fazer.
+  }
+}

@@ -54,6 +54,26 @@ export class RuvService {
     return query<RuvRequest>(sql, params.length ? params : undefined);
   }
 
+  /** Lista apenas as solicitações do próprio requisitante. */
+  async findAllForRequester(requesterId: string, status?: string) {
+    let sql = `SELECT r.*,
+        COALESCE(r.requester_name, u.name) as requester_name,
+        v.plate as vehicle_plate,
+        d.name as driver_name
+      FROM ruv_requests r
+      JOIN users u ON u.id = r.requester_id
+      LEFT JOIN vehicles v ON v.id = r.vehicle_id
+      LEFT JOIN drivers d ON d.id = r.driver_id
+      WHERE r.requester_id = ?`;
+    const params: string[] = [requesterId];
+    if (status) {
+      sql += " AND r.status = ?";
+      params.push(status);
+    }
+    sql += " ORDER BY r.created_at DESC";
+    return query<RuvRequest>(sql, params);
+  }
+
   async findById(id: string) {
     const rows = await query<RuvRequest>(
       `SELECT r.*,

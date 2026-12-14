@@ -272,7 +272,13 @@ export default function VehiclesPage() {
                       if (parent && !parent.querySelector(".fallback-placeholder")) {
                         const fallback = document.createElement("div");
                         fallback.className = "fallback-placeholder flex items-center justify-center flex-col text-slate-500 w-full h-full bg-gradient-to-br from-[#0c132b] to-[#1a2744]";
-                        fallback.innerHTML = `<span class="material-symbols-outlined text-3xl mb-1">directions_car</span><span class="text-[9px] font-bold uppercase tracking-widest">${v.brand} ${v.model}</span>`;
+                        const icon = document.createElement("span");
+                        icon.className = "material-symbols-outlined text-3xl mb-1";
+                        icon.textContent = "directions_car";
+                        const label = document.createElement("span");
+                        label.className = "text-[9px] font-bold uppercase tracking-widest";
+                        label.textContent = `${v.brand} ${v.model}`;
+                        fallback.append(icon, label);
                         parent.appendChild(fallback);
                       }
                     }}
@@ -345,7 +351,13 @@ export default function VehiclesPage() {
                     if (parent && !parent.querySelector(".fallback-placeholder")) {
                       const fallback = document.createElement("div");
                       fallback.className = "fallback-placeholder flex items-center justify-center flex-col text-slate-500 w-full h-full bg-gradient-to-br from-[#0c132b] to-[#1a2744]";
-                      fallback.innerHTML = `<span class="material-symbols-outlined text-5xl mb-2">directions_car</span><span class="text-xs font-bold uppercase tracking-widest">${selectedVehicle.brand} ${selectedVehicle.model}</span>`;
+                      const icon = document.createElement("span");
+                      icon.className = "material-symbols-outlined text-5xl mb-2";
+                      icon.textContent = "directions_car";
+                      const label = document.createElement("span");
+                      label.className = "text-xs font-bold uppercase tracking-widest";
+                      label.textContent = `${selectedVehicle.brand} ${selectedVehicle.model}`;
+                      fallback.append(icon, label);
                       parent.appendChild(fallback);
                     }
                   }}

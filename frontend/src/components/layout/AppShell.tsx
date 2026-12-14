@@ -15,7 +15,6 @@ import { useTelemetrySocket } from "@/hooks/useTelemetrySocket";
 import { canAccessRoute, normalizeRole } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import type { TelemetryAlert } from "@/types";
-import { io } from "socket.io-client";
 
 interface AppShellProps {
   children: ReactNode;
@@ -61,37 +60,14 @@ export default function AppShell({
   // Polling — só envia alertas quando usuário está autenticado
   const isAuthenticated = ready && !!user;
 
+  // Listener de toasts locais. A conexão Socket.IO única e autenticada
+  // fica em useTelemetrySocket — não abrir socket duplicado aqui.
   useEffect(() => {
-    if (!isAuthenticated) return;
-
-    const backendUrl =
-      typeof window !== "undefined" && window.location.hostname === "localhost"
-        ? "http://localhost:3001"
-        : "";
-
-    const socket = io(backendUrl);
-
-    socket.on("connect", () => {
-      console.log("[ws] Conectado ao servidor Socket.io do backend");
-    });
-
-    socket.on("telemetry-alert", (alert: any) => {
-      console.log("[ws] Alerta recebido via WS:", alert);
-      // Disparar Toast visual imediato
-      addToast(
-        alert.title,
-        alert.message,
-        alert.severity === "medium" ? "medium" : alert.severity
-      );
-      // Emitir evento local para recarregar listas (ex: feed de notificações)
-      window.dispatchEvent(new CustomEvent("ws-telemetry-alert", { detail: alert }));
-    });
-
     const handleNewToast = (e: Event) => {
       const customEvent = e as CustomEvent<{
         title: string;
         message: string;
-        severity: any;
+        severity: "critical" | "high" | "medium" | "info" | "success";
       }>;
       if (customEvent.detail) {
         addToast(
@@ -105,10 +81,9 @@ export default function AppShell({
     window.addEventListener("new-toast", handleNewToast);
 
     return () => {
-      socket.disconnect();
       window.removeEventListener("new-toast", handleNewToast);
     };
-  }, [isAuthenticated, addToast]);
+  }, [addToast]);
 
   const stableAlert = useCallback(
     (alert: TelemetryAlert) => {

@@ -1,7 +1,10 @@
 import { Request, Response } from "express";
 import { ruvService, RuvRequest } from "../services/ruv.service";
 import { auditService } from "../services/audit.service";
+import { normalizeRole } from "../utils/validators";
 import { sendError } from "../utils/errors";
+
+const RUV_MANAGER_ROLES = new Set(["gestor", "administrador"]);
 
 function mapRuvToFrontend(ruv: RuvRequest | null) {
   if (!ruv) return ruv;
@@ -28,7 +31,10 @@ export class RuvController {
       else if (status === "rejected") dbStatus = "rejeitado";
       else dbStatus = status;
 
-      const items = await ruvService.findAll(dbStatus);
+      const role = normalizeRole(req.user!.role);
+      const items = RUV_MANAGER_ROLES.has(role)
+        ? await ruvService.findAll(dbStatus)
+        : await ruvService.findAllForRequester(req.user!.userId, dbStatus);
       return res.json(items.map(mapRuvToFrontend));
     } catch (err) {
       console.error("[ruvController.list]", err);
@@ -40,6 +46,10 @@ export class RuvController {
     try {
       const item = await ruvService.findById(req.params.id);
       if (!item) return sendError(res, 404, "Solicitação não encontrada");
+      const role = normalizeRole(req.user!.role);
+      if (!RUV_MANAGER_ROLES.has(role) && item.requester_id !== req.user!.userId) {
+        return sendError(res, 403, "Permissão insuficiente");
+      }
       return res.json(mapRuvToFrontend(item));
     } catch (err) {
       console.error("[ruvController.get]", err);

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 
 export interface Contract {
@@ -96,10 +97,12 @@ export class ContractService {
     honorarios?: number;
     created_by?: string;
   }) {
+    const id = crypto.randomUUID();
     const rows = await query<Contract>(
-      `INSERT INTO contracts (title, area, template_key, client_name, client_email, client_cpf, content, honorarios, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      `INSERT INTO contracts (id, title, area, template_key, client_name, client_email, client_cpf, content, honorarios, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
+        id,
         data.title,
         data.area,
         data.template_key,

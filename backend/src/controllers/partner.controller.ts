@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { partnerService } from "../services/partner.service";
+import { normalizeRole } from "../utils/validators";
 import { sendError } from "../utils/errors";
 
 export class PartnerController {
@@ -20,9 +21,11 @@ export class PartnerController {
 
   async messages(req: Request, res: Response) {
     try {
+      if (!req.user) return sendError(res, 401, "Unauthorized");
+      // Remetente é sempre o usuário autenticado, nunca o corpo da requisição.
       const msg = await partnerService.sendMessage(req.params.id, {
-        sender_name: req.body.sender_name || req.user?.email || "Administrador",
-        sender_role: req.user?.role,
+        sender_name: req.user.email,
+        sender_role: normalizeRole(req.user.role),
         message: req.body.message,
       });
       return res.status(201).json(msg);

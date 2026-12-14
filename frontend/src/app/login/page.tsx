@@ -10,8 +10,8 @@ import { setStoredAuth } from "@/lib/auth-storage";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@fleetai.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
@@ -24,12 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-
-    if (email.toLowerCase().includes("admin") && password !== "admin123") {
-      setError("Credenciais inválidas. Use admin@fleetai.com.br / admin123");
-      setLoading(false);
-      return;
-    }
 
     try {
       const { data } = await authApi.login(email.trim(), password);

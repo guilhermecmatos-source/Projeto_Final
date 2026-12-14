@@ -2,11 +2,12 @@ import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import multer from "multer";
-import path from "path";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger";
 import { getAllowedCorsOrigins } from "./config/env";
 import { pingDatabase } from "./database/connection";
+import { authenticate } from "./middlewares/auth.middleware";
+import { uploadController } from "./controllers/upload.controller";
 
 import authRoutes from "./routes/auth.routes";
 import vehicleRoutes from "./routes/vehicle.routes";
@@ -45,7 +46,8 @@ export function createApp() {
       origin(origin, callback) {
         // Allow server-to-server / curl / Next.js proxy requests without Origin header
         if (!origin) return callback(null, true);
-        if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        // Em produção sem CORS_ORIGIN definido, nenhuma origem cross-site é aceita.
+        if (allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
         return callback(new Error("Origin not allowed by CORS"));
@@ -55,7 +57,11 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: "2mb" }));
-  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+  // Uploads são servidos por rota autenticada (Bearer ou cookie HttpOnly).
+  // Não há static aberto em /uploads.
+  app.get("/uploads/:filename", authenticate, (req, res) =>
+    uploadController.serveFile(req, res)
+  );
 
   app.get("/health", async (_req, res) => {
     try {

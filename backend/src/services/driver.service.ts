@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 import { Driver } from "../models/types";
 import { predictiveService } from "../ai/predictive.service";
@@ -84,10 +85,12 @@ export class DriverService {
       if (!vehicle) throw new Error("Veículo vinculado não encontrado.");
     }
 
+    const id = crypto.randomUUID();
     const rows = await query<Driver>(
-      `INSERT INTO drivers (name, license_number, phone, cpf, rg, cnh_category, cnh_expiry, status, vehicle_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      `INSERT INTO drivers (id, name, license_number, phone, cpf, rg, cnh_category, cnh_expiry, status, vehicle_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
       [
+        id,
         data.name.trim(),
         data.license_number.replace(/\D/g, ""),
         data.phone ?? null,
@@ -99,7 +102,7 @@ export class DriverService {
         data.vehicle_id ?? null,
       ]
     );
-    return this.findById(rows[0].id);
+    return this.findById(rows[0]?.id ?? id);
   }
 
   async update(id: string, data: Partial<Driver> & { vehicle_id?: string }) {

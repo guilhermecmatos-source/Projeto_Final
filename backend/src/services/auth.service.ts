@@ -6,7 +6,7 @@ import { AuthPayload } from "../middlewares/auth.middleware";
 import { normalizeRole, validateEmail } from "../utils/validators";
 import { getJwtSecret } from "../config/env";
 
-const SELF_REGISTER_ALLOWED_ROLES = new Set(["solicitante", "motorista", "gestor"]);
+const SELF_REGISTER_ALLOWED_ROLES = new Set(["solicitante", "motorista"]);
 
 export class AuthService {
   async login(email: string, password: string) {
