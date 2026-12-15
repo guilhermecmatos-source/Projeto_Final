@@ -12,6 +12,7 @@ import { formatBRL } from "@/lib/currency";
 import { formatPlateDisplay } from "@/lib/validators";
 import CurrencyField from "@/components/forms/CurrencyField";
 import MediaUpload from "@/components/forms/MediaUpload";
+import { assetUrl } from "@/lib/asset-url";
 
 interface MaintenanceRow {
   id: string;
@@ -208,7 +209,7 @@ export default function MaintenancePage() {
                     <div className="mt-2 rounded-lg bg-surface-container-high p-2 text-xs text-on-surface-variant line-clamp-2">{h.description}</div>
                     {h.photo_url && (
                       <div className="mt-3 rounded-lg overflow-hidden border border-outline-variant/20 h-20">
-                        <img src={h.photo_url} alt="Defeito" className="w-full h-full object-cover" />
+                        <img src={assetUrl(h.photo_url)} alt="Defeito" className="w-full h-full object-cover" />
                       </div>
                     )}
                     <div className="mt-3 flex justify-between items-center text-xs">
@@ -272,7 +273,7 @@ export default function MaintenancePage() {
                 {selectedItem.photo_url ? (
                   <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/5 shadow-xl select-none group">
                     <img
-                      src={selectedItem.photo_url}
+                      src={assetUrl(selectedItem.photo_url)}
                       alt="Evidência do Defeito"
                       className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
                     />

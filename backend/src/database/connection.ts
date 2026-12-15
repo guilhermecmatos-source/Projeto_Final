@@ -4,16 +4,17 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-function getSslConfig(): mysql.SslOptions | undefined {
-  if (process.env.DB_SSL === "true") {
-    return {
-      rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
-    };
-  }
-  return undefined;
+/** TLS opcional (TiDB Cloud): DB_SSL=true ativa TLS 1.2 ou superior. */
+export function getSslConfig(): mysql.SslOptions | undefined {
+  if (process.env.DB_SSL !== "true") return undefined;
+  return {
+    minVersion: "TLSv1.2",
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
+  };
 }
 
-function getPoolConfig(): mysql.PoolOptions {
+/** Conexão sem `database` (bootstrap/migração/seed). */
+export function getBaseConnectionConfig(): mysql.ConnectionOptions {
   const url = process.env.DATABASE_URL;
   const ssl = getSslConfig();
 
@@ -24,10 +25,7 @@ function getPoolConfig(): mysql.PoolOptions {
       port: parsed.port ? Number(parsed.port) : 3306,
       user: decodeURIComponent(parsed.username),
       password: decodeURIComponent(parsed.password),
-      database: parsed.pathname.replace(/^\//, ""),
       ssl,
-      waitForConnections: true,
-      connectionLimit: 10,
     };
   }
 
@@ -36,8 +34,14 @@ function getPoolConfig(): mysql.PoolOptions {
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "fleet_db",
     ssl,
+  };
+}
+
+function getPoolConfig(): mysql.PoolOptions {
+  return {
+    ...getBaseConnectionConfig(),
+    database: getDbName(),
     waitForConnections: true,
     connectionLimit: 10,
   };

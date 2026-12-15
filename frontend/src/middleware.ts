@@ -19,13 +19,21 @@ function generateNonce(): string {
   return btoa(binary);
 }
 
+/** Origens https do backend no Render (API e Socket.IO). */
+function backendOrigins(): string[] {
+  const origins = [
+    originOf(process.env.NEXT_PUBLIC_API_URL),
+    originOf(process.env.NEXT_PUBLIC_SOCKET_URL),
+  ].filter((origin): origin is string => Boolean(origin));
+  return [...new Set(origins)];
+}
+
 function buildConnectSrc(): string {
   const sources = ["'self'"];
-  const api = originOf(process.env.NEXT_PUBLIC_API_URL);
-  const socket = originOf(process.env.NEXT_PUBLIC_SOCKET_URL);
 
-  if (api) sources.push(api);
-  if (socket) sources.push(socket.replace(/^http/, "ws"));
+  for (const origin of backendOrigins()) {
+    sources.push(origin, origin.replace(/^http/, "ws"));
+  }
 
   if (isDev) {
     sources.push("ws:", "wss:", "http://127.0.0.1:3001", "http://localhost:3001");
@@ -34,13 +42,32 @@ function buildConnectSrc(): string {
   return sources.join(" ");
 }
 
+function buildImgSrc(): string {
+  const sources = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://images.unsplash.com",
+    "https://lh3.googleusercontent.com",
+    "https://quickchart.io",
+    "https://api.qrserver.com",
+    "https://*.tile.openstreetmap.org",
+    "https://server.arcgisonline.com",
+  ];
+
+  // /uploads/:filename é servido pelo backend; em produção ele fica em outra origem.
+  for (const origin of backendOrigins()) sources.push(origin);
+
+  return [...new Set(sources)].join(" ");
+}
+
 function buildCsp(nonce: string): string {
   const directives = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdn.jsdelivr.net",
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://images.unsplash.com https://lh3.googleusercontent.com https://quickchart.io https://api.qrserver.com https://*.tile.openstreetmap.org https://server.arcgisonline.com",
+    `img-src ${buildImgSrc()}`,
     `connect-src ${buildConnectSrc()}`,
     "worker-src 'self' blob:",
     "object-src 'none'",

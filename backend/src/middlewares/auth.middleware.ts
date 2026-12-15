@@ -49,11 +49,25 @@ export function getRequestToken(req: Request): string | null {
   return readCookie(req, AUTH_COOKIE_NAME);
 }
 
+/**
+ * Em produção o frontend (Netlify) e a API (Render) são sites diferentes:
+ * o cookie precisa de SameSite=None + Secure. Em desenvolvimento continua Lax.
+ * COOKIE_SAMESITE permite trocar o valor explicitamente.
+ */
 export function getAuthCookieOptions() {
+  const isProd = process.env.NODE_ENV === "production";
+  const configured = process.env.COOKIE_SAMESITE?.trim().toLowerCase();
+  const sameSite: "lax" | "strict" | "none" =
+    configured === "lax" || configured === "strict" || configured === "none"
+      ? configured
+      : isProd
+        ? "none"
+        : "lax";
+
   return {
     httpOnly: true,
-    sameSite: "lax" as const,
-    secure: process.env.NODE_ENV === "production",
+    sameSite,
+    secure: isProd || sameSite === "none",
     path: "/",
   };
 }

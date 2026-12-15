@@ -34,6 +34,13 @@ export function createApp() {
   const allowedOrigins = getAllowedCorsOrigins();
 
   app.disable("x-powered-by");
+  // Render/Netlify/qualquer proxy: confia no X-Forwarded-* para IP e protocolo.
+  if (process.env.TRUST_PROXY) {
+    const value = process.env.TRUST_PROXY;
+    app.set("trust proxy", /^\d+$/.test(value) ? Number(value) : value === "true" ? 1 : value);
+  } else if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+  }
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: "cross-origin" },
