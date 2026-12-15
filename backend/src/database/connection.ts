@@ -1,18 +1,20 @@
+import crypto from "crypto";
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-function getSslConfig(): mysql.SslOptions | undefined {
-  if (process.env.DB_SSL === "true") {
-    return {
-      rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
-    };
-  }
-  return undefined;
+/** TLS opcional (TiDB Cloud): DB_SSL=true ativa TLS 1.2 ou superior. */
+export function getSslConfig(): mysql.SslOptions | undefined {
+  if (process.env.DB_SSL !== "true") return undefined;
+  return {
+    minVersion: "TLSv1.2",
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false",
+  };
 }
 
-function getPoolConfig(): mysql.PoolOptions {
+/** Conexão sem `database` (bootstrap/migração/seed). */
+export function getBaseConnectionConfig(): mysql.ConnectionOptions {
   const url = process.env.DATABASE_URL;
   const ssl = getSslConfig();
 
@@ -23,10 +25,7 @@ function getPoolConfig(): mysql.PoolOptions {
       port: parsed.port ? Number(parsed.port) : 3306,
       user: decodeURIComponent(parsed.username),
       password: decodeURIComponent(parsed.password),
-      database: parsed.pathname.replace(/^\//, ""),
       ssl,
-      waitForConnections: true,
-      connectionLimit: 10,
     };
   }
 
@@ -35,8 +34,14 @@ function getPoolConfig(): mysql.PoolOptions {
     port: Number(process.env.DB_PORT) || 3306,
     user: process.env.DB_USER || "root",
     password: process.env.DB_PASSWORD || "",
-    database: process.env.DB_NAME || "fleet_db",
     ssl,
+  };
+}
+
+function getPoolConfig(): mysql.PoolOptions {
+  return {
+    ...getBaseConnectionConfig(),
+    database: getDbName(),
     waitForConnections: true,
     connectionLimit: 10,
   };
@@ -56,44 +61,57 @@ function extractTableName(sql: string): string | null {
   return null;
 }
 
+const INSERT_PARTS_RE =
+  /(INSERT\s+INTO\s+`?\w+`?\s*\()([^)]*)(\)\s*VALUES\s*\()([^()]*)(\))/i;
+
+/** Localiza o parâmetro ligado ao `WHERE id = ?` sem assumir `params[0]`. */
+export function extractIdParamIndex(sql: string): number {
+  const match = sql.match(/\bWHERE\b[\s\S]*?\b`?id`?\s*=\s*\?/i);
+  if (!match || match.index === undefined) return -1;
+  const placeholderPos = match.index + match[0].lastIndexOf("?");
+  return sql.slice(0, placeholderPos).split("?").length - 1;
+}
+
+/** Adiciona `id` (UUID explícito) ao INSERT ... RETURNING quando ausente. */
+export function injectExplicitId(
+  sql: string,
+  params: unknown[]
+): { sql: string; params: unknown[]; id: string } | null {
+  const match = sql.match(INSERT_PARTS_RE);
+  if (!match) return null;
+  const [, head, columns, middle, values, tail] = match;
+  const cols = columns.split(",");
+  const vals = values.split(",").map((v) => v.trim());
+  if (cols.length !== vals.length) return null;
+  if (vals.some((v) => v !== "?")) return null;
+  if (cols.some((c) => c.trim().replace(/`/g, "").toLowerCase() === "id")) return null;
+  const id = crypto.randomUUID();
+  return {
+    sql: `${head}id, ${columns}${middle}?, ${values}${tail}`,
+    params: [id, ...params],
+    id,
+  };
+}
+
 async function fetchAfterWrite<T>(
   baseSql: string,
-  params: unknown[] | undefined,
   returningClause: string,
   explicitId?: string
 ): Promise<T[]> {
   const table = extractTableName(baseSql);
-  if (!table) return [];
+  if (!table || !explicitId) return [];
 
   const op = baseSql.trim().split(/\s+/)[0].toUpperCase();
   const cols = returningClause === "*" ? "*" : returningClause;
 
-  if (op === "INSERT") {
-    if (explicitId) {
-      const [rows] = await pool.query(
-        `SELECT ${cols} FROM \`${table}\` WHERE id = ? LIMIT 1`,
-        [explicitId]
-      );
-      return rows as T[];
-    }
-    const [rows] = await pool.query(
-      `SELECT ${cols} FROM \`${table}\` ORDER BY created_at DESC LIMIT 1`
-    );
-    return rows as T[];
+  if (op === "DELETE" && returningClause.toLowerCase() === "id") {
+    return [{ id: explicitId }] as T[];
   }
 
-  if ((op === "UPDATE" || op === "DELETE") && params?.[0] != null) {
-    if (returningClause.toLowerCase() === "id" && op === "DELETE") {
-      return [{ id: params[0] }] as T[];
-    }
-    const [rows] = await pool.query(
-      `SELECT ${cols} FROM \`${table}\` WHERE id = ? LIMIT 1`,
-      [params[0] as string | number]
-    );
-    return rows as T[];
-  }
-
-  return [];
+  const [rows] = await pool.query(`SELECT ${cols} FROM \`${table}\` WHERE id = ? LIMIT 1`, [
+    explicitId,
+  ]);
+  return rows as T[];
 }
 
 export async function query<T = unknown>(
@@ -129,27 +147,47 @@ export async function query<T = unknown>(
   }
 
   const returningClause = returningMatch[1].trim();
-  const baseSql = sql.replace(RETURNING_RE, "").trim();
-
-  // If INSERT explicitly includes `id` as first column, read back deterministically by that id
-  const insertColsMatch = baseSql.match(/INSERT\s+INTO\s+`?\w+`?\s*\(([^)]+)\)/i);
-  let explicitId: string | undefined;
-  if (insertColsMatch) {
-    const cols = insertColsMatch[1].split(",").map((c) => c.trim().replace(/`/g, "").toLowerCase());
-    const idIdx = cols.indexOf("id");
-    if (idIdx >= 0 && typeof mappedParams[idIdx] === "string") {
-      explicitId = mappedParams[idIdx] as string;
-    }
-  }
-
-  const [result] = await pool.query(baseSql, mappedParams as (string | number | boolean | null)[]);
+  let baseSql = sql.replace(RETURNING_RE, "").trim();
   const op = baseSql.trim().split(/\s+/)[0].toUpperCase();
-  if (op === "DELETE" && result && typeof result === "object" && "affectedRows" in result) {
-    if (Number((result as mysql.ResultSetHeader).affectedRows) === 0) {
-      return [];
+  let writeParams = mappedParams;
+  let explicitId: string | undefined;
+
+  if (op === "INSERT") {
+    // Se o INSERT já traz `id`, lê de volta por ele. Senão, injeta um UUID explícito.
+    const insertColsMatch = baseSql.match(/INSERT\s+INTO\s+`?\w+`?\s*\(([^)]+)\)/i);
+    if (insertColsMatch) {
+      const cols = insertColsMatch[1].split(",").map((c) => c.trim().replace(/`/g, "").toLowerCase());
+      const idIdx = cols.indexOf("id");
+      if (idIdx >= 0 && typeof writeParams[idIdx] === "string") {
+        explicitId = writeParams[idIdx] as string;
+      }
+    }
+    if (!explicitId) {
+      const injected = injectExplicitId(baseSql, writeParams);
+      if (injected) {
+        baseSql = injected.sql;
+        writeParams = injected.params;
+        explicitId = injected.id;
+      }
+    }
+  } else if (op === "UPDATE" || op === "DELETE") {
+    const idIndex = extractIdParamIndex(baseSql);
+    if (idIndex >= 0 && idIndex < writeParams.length && writeParams[idIndex] != null) {
+      explicitId = String(writeParams[idIndex]);
     }
   }
-  return fetchAfterWrite<T>(baseSql, mappedParams, returningClause, explicitId);
+
+  const [result] = await pool.query(baseSql, writeParams as (string | number | boolean | null)[]);
+  if (
+    (op === "DELETE" || op === "UPDATE") &&
+    result &&
+    typeof result === "object" &&
+    "affectedRows" in result &&
+    Number((result as mysql.ResultSetHeader).affectedRows) === 0
+  ) {
+    return [];
+  }
+  return fetchAfterWrite<T>(baseSql, returningClause, explicitId);
 }
 
 export function getDbName(): string {

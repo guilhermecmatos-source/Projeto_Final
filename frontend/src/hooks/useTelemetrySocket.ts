@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import type { TelemetryAlert } from "@/types";
 import { getSocketUrl } from "@/lib/socket-url";
+import { getStoredAuth } from "@/lib/auth-storage";
 
 export function useTelemetrySocket(
   isAuthenticated: boolean,
@@ -21,9 +22,14 @@ export function useTelemetrySocket(
     const socketUrl = getSocketUrl();
     if (!socketUrl) return;
 
+    // O handshake do Socket.IO exige JWT válido.
+    const { token } = getStoredAuth();
+    if (!token) return;
+
     const socket = io(socketUrl, {
       transports: ["websocket", "polling"],
       autoConnect: true,
+      auth: { token },
       reconnection: true,
       reconnectionAttempts: 10,
       reconnectionDelay: 2000,

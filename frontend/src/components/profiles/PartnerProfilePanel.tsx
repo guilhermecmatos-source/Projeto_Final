@@ -5,6 +5,7 @@ import SideProfilePanel from "./SideProfilePanel";
 import Icon from "@/components/ui/Icon";
 import { partnersApi, uploadsApi } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
+import { assetUrl } from "@/lib/asset-url";
 
 interface PartnerDetail {
   id: string;
@@ -168,7 +169,7 @@ export default function PartnerProfilePanel({ partnerId, onClose }: PartnerProfi
             <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-high">
               {partner.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={partner.logo_url} alt="" className="h-full w-full object-cover" />
+                <img src={assetUrl(partner.logo_url)} alt="" className="h-full w-full object-cover" />
               ) : (
                 <Icon name="store" className="text-2xl text-primary" />
               )}

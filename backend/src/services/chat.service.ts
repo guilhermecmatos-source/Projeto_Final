@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 
 export interface ChatMessage {
@@ -15,10 +16,11 @@ export class ChatService {
     if (!message || !message.trim()) {
       throw new Error("A mensagem não pode ser vazia.");
     }
+    const id = crypto.randomUUID();
     const rows = await query<ChatMessage>(
-      `INSERT INTO chat_messages (sender_id, receiver_id, message)
-       VALUES ($1, $2, $3) RETURNING *`,
-      [senderId, receiverId, message.trim()]
+      `INSERT INTO chat_messages (id, sender_id, receiver_id, message)
+       VALUES ($1, $2, $3, $4) RETURNING *`,
+      [id, senderId, receiverId, message.trim()]
     );
     return rows[0];
   }

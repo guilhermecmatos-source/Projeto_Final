@@ -1,35 +1,9 @@
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
-import { getDbName } from "./connection";
+import { getBaseConnectionConfig, getDbName } from "./connection";
 
 dotenv.config();
-
-function getBaseConfig(): mysql.ConnectionOptions {
-  const ssl =
-    process.env.DB_SSL === "true"
-      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false" }
-      : undefined;
-
-  const url = process.env.DATABASE_URL;
-  if (url?.startsWith("mysql://")) {
-    const parsed = new URL(url);
-    return {
-      host: parsed.hostname,
-      port: parsed.port ? Number(parsed.port) : 3306,
-      user: decodeURIComponent(parsed.username),
-      password: decodeURIComponent(parsed.password),
-      ssl,
-    };
-  }
-  return {
-    host: process.env.DB_HOST || "localhost",
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || "root",
-    password: process.env.DB_PASSWORD || "",
-    ssl,
-  };
-}
 
 export async function runSeed(conn: mysql.Connection): Promise<void> {
   const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@fleetai.com";
@@ -212,7 +186,7 @@ export async function runSeed(conn: mysql.Connection): Promise<void> {
 
 async function seedCli() {
   const dbName = getDbName();
-  const conn = await mysql.createConnection({ ...getBaseConfig(), database: dbName });
+  const conn = await mysql.createConnection({ ...getBaseConnectionConfig(), database: dbName });
   try {
     await runSeed(conn);
     console.log("[seed] Concluído.");

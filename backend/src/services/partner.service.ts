@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 import { validateCnpj, validateEmail } from "../utils/validators";
 
@@ -57,9 +58,15 @@ export class PartnerService {
     if (!partner) throw new Error("Parceiro não encontrado.");
     if (!data.message?.trim()) throw new Error("Mensagem é obrigatória.");
     const rows = await query(
-      `INSERT INTO partner_messages (partner_id, sender_name, sender_role, message)
-       VALUES ($1, $2, $3, $4) RETURNING *`,
-      [partnerId, data.sender_name.trim(), data.sender_role || "administrador", data.message.trim()]
+      `INSERT INTO partner_messages (id, partner_id, sender_name, sender_role, message)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [
+        crypto.randomUUID(),
+        partnerId,
+        data.sender_name.trim(),
+        data.sender_role || "administrador",
+        data.message.trim(),
+      ]
     );
     return rows[0];
   }
@@ -116,9 +123,10 @@ export class PartnerService {
       if (!e.valid) throw new Error(e.message ?? "E-mail inválido.");
     }
     const rows = await query<Partner>(
-      `INSERT INTO partners (name, city, type, email, cnpj, phone, score, status)
-       VALUES ($1, $2, $3, $4, $5, $6, 80, 'ativo') RETURNING *`,
+      `INSERT INTO partners (id, name, city, type, email, cnpj, phone, score, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 80, 'ativo') RETURNING *`,
       [
+        crypto.randomUUID(),
         data.name.trim(),
         data.city.trim(),
         data.type || "workshop",
@@ -145,9 +153,10 @@ export class PartnerService {
       if (!p.length) throw new Error("Parceiro não encontrado.");
     }
     const rows = await query<PartnerTicket>(
-      `INSERT INTO partner_tickets (partner_id, subject, partner_name, message, status, priority)
-       VALUES ($1, $2, $3, $4, 'aberto', $5) RETURNING *`,
+      `INSERT INTO partner_tickets (id, partner_id, subject, partner_name, message, status, priority)
+       VALUES ($1, $2, $3, $4, $5, 'aberto', $6) RETURNING *`,
       [
+        crypto.randomUUID(),
         data.partner_id || null,
         data.subject.trim(),
         data.partner_name.trim(),

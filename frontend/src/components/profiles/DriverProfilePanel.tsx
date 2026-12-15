@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SideProfilePanel from "./SideProfilePanel";
 import Icon from "@/components/ui/Icon";
 import { driversApi, uploadsApi } from "@/services/api";
+import { assetUrl } from "@/lib/asset-url";
 
 interface DriverDetail {
   id: string;
@@ -124,7 +125,7 @@ export default function DriverProfilePanel({ driverId, onClose }: DriverProfileP
             <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-green-500 bg-surface-container-high shadow-md">
               {driver.profile_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={driver.profile_image_url} alt="" className="h-full w-full object-cover" />
+                <img src={assetUrl(driver.profile_image_url)} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center text-3xl font-bold text-primary">
                   {driver.name.charAt(0)}

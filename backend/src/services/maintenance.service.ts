@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 import { Maintenance, MaintenanceType } from "../models/types";
 import { predictiveService } from "../ai/predictive.service";
@@ -20,10 +21,11 @@ export class MaintenanceService {
     scheduled_at: string;
   }) {
     const formattedDate = toMysqlDatetime(data.scheduled_at);
+    const id = crypto.randomUUID();
     const rows = await query<Maintenance>(
-      `INSERT INTO maintenances (vehicle_id, type, description, cost, scheduled_at)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [data.vehicle_id, data.type, data.description, data.cost || 0, formattedDate]
+      `INSERT INTO maintenances (id, vehicle_id, type, description, cost, scheduled_at)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [id, data.vehicle_id, data.type, data.description, data.cost || 0, formattedDate]
     );
 
     if (data.type === "preventive") {

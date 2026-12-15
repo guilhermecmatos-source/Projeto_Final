@@ -19,6 +19,8 @@ const api = axios.create({
   baseURL: resolveApiBaseUrl(),
   headers: { "Content-Type": "application/json" },
   timeout: 30_000,
+  // Necessário no deploy separado (Netlify → Render) para receber o cookie fleet_token.
+  withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {

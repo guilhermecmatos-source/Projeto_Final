@@ -1,5 +1,9 @@
 import { Request, Response } from "express";
 import { authService } from "../services/auth.service";
+import {
+  AUTH_COOKIE_NAME,
+  getAuthCookieOptions,
+} from "../middlewares/auth.middleware";
 import { sendError } from "../utils/errors";
 
 export class AuthController {
@@ -10,6 +14,11 @@ export class AuthController {
         return sendError(res, 400, "E-mail e senha são obrigatórios.");
       }
       const result = await authService.login(String(email).trim().toLowerCase(), String(password));
+      // Cookie HttpOnly para autenticar <img src> e downloads de uploads.
+      res.cookie(AUTH_COOKIE_NAME, result.token, {
+        ...getAuthCookieOptions(),
+        maxAge: 8 * 60 * 60 * 1000,
+      });
       return res.json(result);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
@@ -85,6 +94,7 @@ export class AuthController {
   }
 
   logout(_req: Request, res: Response) {
+    res.clearCookie(AUTH_COOKIE_NAME, getAuthCookieOptions());
     return res.json({ message: "Logged out successfully" });
   }
 

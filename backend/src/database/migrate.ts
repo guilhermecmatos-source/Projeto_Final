@@ -1,36 +1,10 @@
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
-import { getDbName } from "./connection";
+import { getBaseConnectionConfig, getDbName } from "./connection";
 import { waitForDatabase } from "./wait-db";
 import { runSeed } from "./seed";
 
 dotenv.config();
-
-function getBaseConfig(): mysql.ConnectionOptions {
-  const ssl =
-    process.env.DB_SSL === "true"
-      ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== "false" }
-      : undefined;
-
-  const url = process.env.DATABASE_URL;
-  if (url?.startsWith("mysql://")) {
-    const parsed = new URL(url);
-    return {
-      host: parsed.hostname,
-      port: parsed.port ? Number(parsed.port) : 3306,
-      user: decodeURIComponent(parsed.username),
-      password: decodeURIComponent(parsed.password),
-      ssl,
-    };
-  }
-  return {
-    host: process.env.DB_HOST || "localhost",
-    port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || "root",
-    password: process.env.DB_PASSWORD || "",
-    ssl,
-  };
-}
 
 async function columnExists(
   conn: mysql.Connection,
@@ -87,13 +61,15 @@ async function ensureIndex(
 async function migrate() {
   await waitForDatabase();
   const dbName = getDbName();
-  const baseConfig = getBaseConfig();
+  const baseConfig = getBaseConnectionConfig();
 
-  const bootstrap = await mysql.createConnection(baseConfig);
-  await bootstrap.query(
-    `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
-  );
-  await bootstrap.end();
+  if (process.env.DB_CREATE_DATABASE !== "false") {
+    const bootstrap = await mysql.createConnection(baseConfig);
+    await bootstrap.query(
+      `CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await bootstrap.end();
+  }
 
   const conn = await mysql.createConnection({ ...baseConfig, database: dbName });
 

@@ -9,6 +9,10 @@ const inter = Inter({
   variable: "--font-inter",
 });
 
+// O CSP com nonce precisa de HTML renderizado por requisição: páginas
+// estáticas não recebem o nonce nos scripts injetados pelo Next.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "FleetAI - Gestão Inteligente de Frotas",
   description: "Plataforma de mobilidade, logística e gestão de frotas com IA",

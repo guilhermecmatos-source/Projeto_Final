@@ -11,7 +11,9 @@ router.post("/tickets", authorize("administrador", "gestor", "admin", "attendant
   partnerController.createTicket(req, res)
 );
 router.get("/:id", (req, res) => partnerController.get(req, res));
-router.post("/:id/messages", (req, res) => partnerController.messages(req, res));
+router.post("/:id/messages", authorize("administrador", "gestor", "admin"), (req, res) =>
+  partnerController.messages(req, res)
+);
 router.post("/", authorize("administrador", "gestor", "admin", "attendant"), (req, res) =>
   partnerController.create(req, res)
 );
