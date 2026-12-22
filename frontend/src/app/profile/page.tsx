@@ -1,111 +1,63 @@
 "use client";
 
-import { useState } from "react";
 import AppShell from "@/components/layout/AppShell";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
-import {
-  addProfile,
-  getProfiles,
-  saveProfiles,
-  setActiveProfile,
-  StoredProfile,
-} from "@/lib/profiles";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH } from "@/lib/validators";
+
+// Perfil sem encenação: mostra só o usuário real da sessão.
+// (Antes dava para criar "perfis locais" e trocar de papel na tela,
+// o que fingia um acesso que a conta não tinha.)
 
 export default function ProfilePage() {
-  const { user, setUser } = useAuth(false);
-  const [profiles, setProfiles] = useState<StoredProfile[]>(() =>
-    typeof window !== "undefined" ? getProfiles() : []
-  );
-
-  function refresh() {
-    setProfiles(getProfiles());
-  }
-
-  function handleSwitch(p: StoredProfile) {
-    setActiveProfile(p);
-    setUser(p);
-  }
-
-  function handleAdd() {
-    const name = prompt("Nome do perfil:");
-    if (!name?.trim()) return;
-    const email = prompt("E-mail:") || `${Date.now()}@fleet.local`;
-    const role = (prompt("Papel (admin/attendant/client):") || "attendant") as StoredProfile["role"];
-    const p = addProfile({
-      id: `local-${Date.now()}`,
-      name: name.trim(),
-      email,
-      role: ["admin", "attendant", "client", "administrador", "gestor", "motorista", "solicitante"].includes(role) ? role : "attendant",
-      status: "ativo",
-    });
-    refresh();
-    setUser(p);
-  }
-
-  function handleRemove(profileId: string) {
-    const next = getProfiles().filter((p) => p.profileId !== profileId);
-    saveProfiles(next);
-    refresh();
-  }
+  const { user } = useAuth(false);
 
   return (
-    <AppShell headerTitle="Perfis de Usuário">
-      <PageHeader
-        title="Perfis de Usuário"
-        subtitle="Crie e alterne entre múltiplos perfis na mesma conta."
-      />
+    <AppShell headerTitle="Meu Perfil">
+      <PageHeader title="Meu Perfil" subtitle="Seus dados de acesso na plataforma." />
 
-      {user && (
+      {user ? (
         <div className="mb-6 raised-card p-4">
-          <p className="text-label-md text-on-surface-variant">Perfil ativo</p>
+          <p className="text-label-md text-on-surface-variant">Usuário conectado</p>
           <p className="text-headline-sm font-bold">{user.name}</p>
-          <p className="text-sm text-on-surface-variant">{user.email} • {user.role}</p>
+          <p className="text-sm text-on-surface-variant">
+            {user.email} • {user.role}
+          </p>
         </div>
+      ) : (
+        <p className="mb-6 text-on-surface-variant">Carregando seu perfil…</p>
       )}
 
-      <div className="mb-4 flex justify-end">
-        <button type="button" onClick={handleAdd} className="btn-primary">
-          <Icon name="person_add" />
-          Novo perfil
-        </button>
+      <div className="mb-6 raised-card max-w-md p-6">
+        <h3 className="mb-2 text-headline-sm font-bold">Trocar senha</h3>
+        <p className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300">
+          <Icon name="info" className="mt-0.5 shrink-0 text-sm" />
+          <span>
+            Ainda não disponível: a troca de senha pelo próprio usuário ainda não existe no
+            sistema. Peça a um administrador se precisar trocar. Quando existir, a senha nova
+            vai precisar ser forte: {PASSWORD_HINT.charAt(0).toLowerCase()}
+            {PASSWORD_HINT.slice(1)}
+          </span>
+        </p>
+        <div className="space-y-3 opacity-60">
+          <input type="password" disabled placeholder="Senha atual" autoComplete="current-password" className="input-fleet w-full" />
+          <input
+            type="password"
+            disabled
+            placeholder="Nova senha (mínimo 10 caracteres, com maiúscula, minúscula e número)"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            className="input-fleet w-full"
+          />
+          <button type="button" disabled className="btn-primary w-full justify-center opacity-60">
+            Trocar senha — ainda não disponível
+          </button>
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {profiles.map((p) => (
-          <div key={p.profileId} className="raised-card flex flex-col p-4">
-            <p className="font-bold">{p.name}</p>
-            <p className="text-sm text-on-surface-variant">{p.email}</p>
-            <p className="mt-1 text-xs capitalize text-primary">{p.role}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => handleSwitch(p)}
-                className="rounded-lg bg-primary-container px-3 py-1.5 text-xs font-semibold text-on-primary"
-              >
-                Usar este perfil
-              </button>
-              {profiles.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => handleRemove(p.profileId)}
-                  className="rounded-lg border border-error px-3 py-1.5 text-xs text-error"
-                >
-                  Remover
-                </button>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {profiles.length === 0 && (
-        <p className="text-on-surface-variant">Nenhum perfil salvo. Crie o primeiro perfil acima.</p>
-      )}
-
-      <div className="mt-8 raised-card max-w-md p-6">
+      <div className="raised-card max-w-md p-6">
         <h3 className="mb-4 text-headline-sm font-bold">Acessibilidade</h3>
         <ThemeSwitcher />
       </div>

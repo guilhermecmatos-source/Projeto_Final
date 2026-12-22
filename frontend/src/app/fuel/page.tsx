@@ -16,6 +16,9 @@ import { formatBRL } from "@/lib/currency";
 import { formatPlateDisplay } from "@/lib/validators";
 import CurrencyField from "@/components/forms/CurrencyField";
 import { showToast } from "@/components/ui/Toast";
+import DemoBadge from "@/components/ui/DemoBadge";
+import { useAuth } from "@/hooks/useAuth";
+import { normalizeRole } from "@/lib/permissions";
 
 interface FuelRow {
   id: string;
@@ -31,6 +34,8 @@ interface FuelRow {
 }
 
 export default function FuelPage() {
+  const { user } = useAuth(false);
+  const canEditFuel = ["administrador", "gestor"].includes(normalizeRole(user?.role));
   const [activeTab, setActiveTab] = useState<"dashboard" | "cards" | "ocr">("dashboard");
   const [records, setRecords] = useState<FuelRow[]>([]);
   const [vehicles, setVehicles] = useState<{ id: string; plate: string }[]>([]);
@@ -39,6 +44,8 @@ export default function FuelPage() {
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [selectedRecord, setSelectedRecord] = useState<FuelRow | null>(null);
+  const [editingRecord, setEditingRecord] = useState<FuelRow | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptDataUrl, setReceiptDataUrl] = useState<string | null>(null);
 
@@ -233,59 +240,7 @@ export default function FuelPage() {
     setLoading(true);
     setFetchError(null);
     fuelApi.list().then((res) => {
-      const data = Array.isArray(res.data) ? res.data : [];
-      const mockRecords: FuelRow[] = [
-        {
-          id: "sup-1",
-          filled_at: new Date(Date.now() - 3600000).toISOString(),
-          vehicle_plate: "BRA-2E19",
-          driver_name: "Carlos Silveira",
-          liters: 75,
-          cost: 450.00,
-          mileage_at_fill: 145210,
-          suspicious: false,
-          station: "Posto Ipiranga"
-        },
-        {
-          id: "sup-2",
-          filled_at: new Date(Date.now() - 86400000).toISOString(),
-          vehicle_plate: "BRA-2E19",
-          driver_name: "Carlos Silveira",
-          liters: 33.3,
-          cost: 183.08,
-          mileage_at_fill: 136949,
-          suspicious: false,
-          station: "Shell"
-        },
-        {
-          id: "sup-3",
-          filled_at: new Date(Date.now() - 172800000).toISOString(),
-          vehicle_plate: "BRA-2E19",
-          driver_name: "Carlos Silveira",
-          liters: 75,
-          cost: 450.00,
-          mileage_at_fill: 125100,
-          suspicious: false,
-          station: "Posto Ipiranga"
-        },
-        {
-          id: "sup-4",
-          filled_at: new Date(Date.now() - 259200000).toISOString(),
-          vehicle_plate: "FLT-0130",
-          driver_name: "Roberto Souza",
-          liters: 208,
-          cost: 1250.00,
-          mileage_at_fill: 81880,
-          suspicious: false,
-          station: "Posto Ipiranga"
-        }
-      ];
-
-      const merged = [...data];
-      mockRecords.forEach(mock => {
-        if (!merged.some(r => r.id === mock.id)) merged.push(mock);
-      });
-      setRecords(merged);
+      setRecords(Array.isArray(res.data) ? res.data : []);
     })
       .catch((err) => {
         setRecords([]);
@@ -353,6 +308,44 @@ export default function FuelPage() {
     }
   }
 
+  async function handleEditSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editingRecord) return;
+    setSaving(true);
+    setActionError(null);
+    const form = new FormData(e.currentTarget);
+    try {
+      await fuelApi.update(editingRecord.id, {
+        liters: Number(form.get("liters")),
+        cost: Number(form.get("cost")),
+        mileage_at_fill: Number(form.get("mileage_at_fill")),
+        station: String(form.get("station") ?? "") || undefined,
+      });
+      setEditingRecord(null);
+      load();
+      showToast("Abastecimento atualizado.", "success");
+    } catch (err) {
+      setActionError(extractApiError(err, "Não foi possível editar. Essa função pode ainda não estar disponível no servidor."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDeleteRecord(record: FuelRow) {
+    if (!confirm(`Excluir o abastecimento de ${formatPlateDisplay(record.vehicle_plate)} de ${formatBRL(Number(record.cost))}?`)) return;
+    setSaving(true);
+    setActionError(null);
+    try {
+      await fuelApi.remove(record.id);
+      load();
+      showToast("Abastecimento excluído.", "success");
+    } catch (err) {
+      setActionError(extractApiError(err, "Não foi possível excluir. Essa função pode ainda não estar disponível no servidor."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const handleRefundSubmit = (e: FormEvent) => {
     e.preventDefault();
     if (!pixKey.trim() || !pixName.trim() || cardBalance <= 0) return;
@@ -365,11 +358,11 @@ export default function FuelPage() {
     <AppShell>
       <ErrorBoundary>
         <PageHeader
-          breadcrumb="Sede Central / Unidade Operacional / Supplies"
+          breadcrumb="Abastecimento"
           title="ABASTECIMENTO & CONTROLE DE SALDOS"
           subtitle="Gerencie o ciclo operacional de abastecimento, escaneie cupons fiscais e audite cartões pré-pagos NFC integrados."
           actions={
-            <div className="flex gap-2 bg-[#0F172A] p-1.5 rounded-lg border border-outline-variant/30">
+            <div className="flex max-w-full flex-wrap gap-2 bg-[#0F172A] p-1.5 rounded-lg border border-outline-variant/30">
               <button
                 onClick={() => setActiveTab("dashboard")}
                 className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold uppercase transition ${activeTab === "dashboard"
@@ -378,7 +371,7 @@ export default function FuelPage() {
                   }`}
               >
                 <Icon name="dashboard" className="text-sm" />
-                Dashboard de Abastecimento
+                Painel de Abastecimento
               </button>
               <button
                 onClick={() => setActiveTab("cards")}
@@ -407,7 +400,7 @@ export default function FuelPage() {
         {activeTab === "dashboard" && (
           <div className="space-y-6">
             {/* Top KPIs */}
-            <div className="grid grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
               <div className="raised-card p-4 bg-[#0c132b]/80 border-outline-variant/30 text-center">
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">CUSTO TOTAL COMBUSTÍVEL</p>
                 <p className="text-xl font-bold text-[#FCA311] font-mono">
@@ -425,7 +418,7 @@ export default function FuelPage() {
                 </p>
               </div>
               <div className="raised-card p-4 bg-[#0c132b]/80 border-outline-variant/30 text-center">
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">SALDO ATIVO EM CARTÕES</p>
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">SALDO EM CARTÕES (DEMONSTRAÇÃO)</p>
                 <p className="text-xl font-bold text-[#FCA311] font-mono">R$ {activeCards.reduce((a,c) => a + c.balance, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 <p className="text-[9px] text-slate-400 mt-1 flex justify-center items-center gap-1"><Icon name="account_balance_wallet" className="text-[12px] text-green-400" /> {activeCards.length} cartões NFC ativos</p>
               </div>
@@ -434,7 +427,7 @@ export default function FuelPage() {
                 <p className="text-xl font-bold text-[#FCA311] font-mono flex justify-center items-center gap-2">
                   {reportData.summary ? `${reportData.summary.fill_count} Eventos` : '— Eventos'} <Icon name="trending_up" className="text-purple-400 text-[18px]" />
                 </p>
-                <p className="text-[9px] text-slate-400 mt-1"><span className="text-blue-400">{records.filter(r => !r.id.startsWith('sup-')).length} API</span> | <span className="text-purple-400">{records.filter(r => r.id.startsWith('sup-')).length} Local</span></p>
+                <p className="text-[9px] text-slate-400 mt-1">{records.length} lançamento(s) no histórico</p>
               </div>
             </div>
 
@@ -638,7 +631,7 @@ export default function FuelPage() {
 
             {/* Histórico Consolidado de Transações */}
             <div className="raised-card p-5 bg-[#0c132b]/80 border-outline-variant/30">
-              <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5 mb-1"><Icon name="history" /> HISTÓRICO CONSOLIDADO DE TRANSAÇÕES</h3>
+              <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary flex flex-wrap items-center gap-2 mb-1"><Icon name="history" /> HISTÓRICO CONSOLIDADO DE TRANSAÇÕES <DemoBadge /></h3>
               <p className="text-[9px] text-slate-400 mb-4">Lançamentos em tempo de execução vindos de cupons OCR e cartões de abastecimento NFC.</p>
               <div className="space-y-2">
                 {historicoTransacoes.map((t) => (
@@ -665,6 +658,10 @@ export default function FuelPage() {
         )}
 
         {activeTab === "cards" && (
+          <>
+          <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <DemoBadge /> Cartões, saldos e recargas desta aba são simulados para demonstração e não movimentam dinheiro de verdade.
+          </p>
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Column 1: Active cards list & Emit Card */}
             <div className="flex flex-col gap-6">
@@ -1042,6 +1039,7 @@ export default function FuelPage() {
               </div>
             </div>
           </div>
+          </>
         )}
 
         {activeTab === "ocr" && (
@@ -1138,6 +1136,14 @@ export default function FuelPage() {
                 </div>
               </div>
 
+              {actionError && (
+                <div role="alert" className="mb-3 rounded-lg border border-error/50 bg-error-container/20 p-3 text-xs text-error">
+                  {actionError}
+                </div>
+              )}
+              {records.length === 0 && !loading && (
+                <p className="mb-3 text-xs text-slate-400">Nenhum abastecimento lançado ainda.</p>
+              )}
               <div className="space-y-3 max-h-[65vh] overflow-y-auto pr-2 custom-scrollbar">
                 {records.map((r) => (
                   <div
@@ -1179,6 +1185,26 @@ export default function FuelPage() {
                       <span className="inline-block px-1.5 py-0.5 rounded border border-green-500/50 text-[8px] font-bold uppercase text-green-500 tracking-wider">
                         CONFIRMADO
                       </span>
+                      {canEditFuel && (
+                      <span className="mt-2 flex justify-end gap-1.5">
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={(e) => { e.stopPropagation(); setActionError(null); setEditingRecord(r); }}
+                          className="rounded border border-primary/50 px-2 py-1 text-[8px] font-bold uppercase text-primary hover:bg-primary/10 transition disabled:opacity-50"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          disabled={saving}
+                          onClick={(e) => { e.stopPropagation(); void handleDeleteRecord(r); }}
+                          className="rounded border border-error/50 px-2 py-1 text-[8px] font-bold uppercase text-error hover:bg-error/10 transition disabled:opacity-50"
+                        >
+                          Excluir
+                        </button>
+                      </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1187,6 +1213,31 @@ export default function FuelPage() {
 
           </div>
         )}
+
+        {/* EDITAR ABASTECIMENTO */}
+        <FormModal
+          open={!!editingRecord}
+          onClose={() => setEditingRecord(null)}
+          title="Editar Abastecimento"
+          subtitle={editingRecord ? `Veículo ${formatPlateDisplay(editingRecord.vehicle_plate)}` : ""}
+        >
+          {editingRecord && (
+            <form className="space-y-3" onSubmit={handleEditSubmit}>
+              {actionError && (
+                <div role="alert" className="rounded-lg border border-error/50 bg-error-container/20 p-3 text-xs text-error">
+                  {actionError}
+                </div>
+              )}
+              <FormField label="Litragem (L)" name="liters" type="number" step="0.1" defaultValue={String(editingRecord.liters)} required />
+              <FormField label="Valor (R$)" name="cost" type="number" step="0.01" defaultValue={String(editingRecord.cost)} required />
+              <FormField label="Odômetro (KM)" name="mileage_at_fill" type="number" defaultValue={String(editingRecord.mileage_at_fill ?? "")} />
+              <FormField label="Posto" name="station" defaultValue={editingRecord.station ?? ""} placeholder="Nome do posto (opcional)" />
+              <button type="submit" disabled={saving} className="btn-primary w-full uppercase">
+                {saving ? "Salvando..." : "Salvar Alterações"}
+              </button>
+            </form>
+          )}
+        </FormModal>
 
         {/* COMPROVANTE DE COMPRA MODAL */}
         <FormModal

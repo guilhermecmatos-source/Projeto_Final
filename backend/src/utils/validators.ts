@@ -175,3 +175,23 @@ export function toMysqlDatetime(dateInput: string | Date): string {
   return `${YYYY}-${MM}-${DD} ${hh}:${mm}:${ss}`;
 }
 
+
+export function validateStrongPassword(password: string): ValidationResult {
+  if (!password || password.length < 10) {
+    return { valid: false, message: "A senha deve ter no mínimo 10 caracteres." };
+  }
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    return {
+      valid: false,
+      message: "A senha deve misturar letras maiúsculas, minúsculas e números.",
+    };
+  }
+  return { valid: true };
+}
+
+export const MANAGER_ROLES = ["administrador", "gestor"] as const;
+export function isManagerRole(role: string | undefined): boolean {
+  if (!role) return false;
+  const r = normalizeRole(role);
+  return r === "administrador" || r === "gestor";
+}

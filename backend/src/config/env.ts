@@ -14,8 +14,8 @@ export function getJwtSecret(): string {
   const isProd = process.env.NODE_ENV === "production";
 
   if (configured && !INSECURE_DEFAULT_SECRETS.has(configured)) {
-    if (isProd && configured.length < 16) {
-      throw new Error("JWT_SECRET must have at least 16 characters in production.");
+    if (isProd && configured.length < 32) {
+      throw new Error("JWT_SECRET must have at least 32 characters in production.");
     }
     return configured;
   }

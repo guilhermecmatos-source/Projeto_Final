@@ -191,7 +191,7 @@ export default function ReportsPage() {
                         {i + 1}. {d.name}
                       </span>
                       <span className="text-slate-300">
-                        Score {Math.round(d.score)} • {Number(d.km).toLocaleString("pt-BR")} km
+                        Pontuação {Math.round(d.score)} • {Number(d.km).toLocaleString("pt-BR")} km
                       </span>
                     </li>
                   ))}
@@ -207,7 +207,7 @@ export default function ReportsPage() {
                         {t.origin} → {t.destination}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {formatPlateDisplay(t.vehicle_plate ?? "")} • {t.status} •{" "}
+                        {formatPlateDisplay(t.vehicle_plate ?? "")} • {{ in_progress: "Em andamento", scheduled: "Agendada", completed: "Concluída", cancelled: "Cancelada", pending: "Pendente" }[t.status] ?? t.status} •{" "}
                         {new Date(t.created_at).toLocaleDateString("pt-BR")}
                       </p>
                     </li>
@@ -358,7 +358,7 @@ export default function ReportsPage() {
             </div>
             <dl className="grid grid-cols-2 gap-4 text-sm">
               <div className="rounded-lg bg-surface-container-low p-3">
-                <dt className="text-xs text-on-surface-variant">Score Operacional</dt>
+                <dt className="text-xs text-on-surface-variant">Pontuação Operacional</dt>
                 <dd className={`text-xl font-bold ${selectedDriver.score >= 85 ? "text-green-400" : "text-amber-500"}`}>{Math.round(selectedDriver.score)}/100</dd>
               </div>
               <div className="rounded-lg bg-surface-container-low p-3">

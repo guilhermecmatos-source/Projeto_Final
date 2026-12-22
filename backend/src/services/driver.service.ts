@@ -1,10 +1,42 @@
+import crypto from "crypto";
 import { query } from "../database/connection";
 import { Driver } from "../models/types";
 import { predictiveService } from "../ai/predictive.service";
 import { validateCnh, validateCpf, validatePhone, validateRg } from "../utils/validators";
 import { vehicleService } from "./vehicle.service";
 
+/** Remove CPF/RG/CNH/telefone e imagens de documento para quem não é gestor. */
+export function sanitizeDriver<T extends Record<string, unknown>>(driver: T): T {
+  const copy: Record<string, unknown> = { ...driver };
+  for (const field of [
+    "cpf",
+    "rg",
+    "license_number",
+    "phone",
+    "cnh_image_url",
+    "cnh_pdf_url",
+    "user_id",
+  ]) {
+    delete copy[field];
+  }
+  return copy as T;
+}
+
 export class DriverService {
+  /** Cadastro de motorista do usuário logado (vínculo user_id ou CPF igual). */
+  async findOwnDriverId(userId: string): Promise<string | null> {
+    const rows = await query<{ id: string }>(
+      `SELECT d.id FROM drivers d
+       LEFT JOIN users u ON u.id = $1
+       WHERE d.user_id = $1
+          OR (u.cpf IS NOT NULL AND u.cpf <> '' AND d.cpf = u.cpf)
+       ORDER BY (d.user_id = $1) DESC
+       LIMIT 1`,
+      [userId]
+    ).catch(() => [] as { id: string }[]);
+    return rows[0]?.id ?? null;
+  }
+
   async findAll() {
     return query<Driver & { trip_count?: number; vehicle_plate?: string }>(
       `SELECT d.*, CAST(COUNT(t.id) AS UNSIGNED) as trip_count, v.plate as vehicle_plate
@@ -75,6 +107,7 @@ export class DriverService {
     cnh_expiry?: string;
     status?: string;
     vehicle_id?: string;
+    user_id?: string;
   }) {
     const err = this.validatePayload({ ...data, requireVehicle: true });
     if (err) throw new Error(err);
@@ -83,11 +116,20 @@ export class DriverService {
       const vehicle = await vehicleService.findById(data.vehicle_id);
       if (!vehicle) throw new Error("Veículo vinculado não encontrado.");
     }
+    if (data.user_id) {
+      const linked = await query<{ id: string }>(
+        "SELECT id FROM users WHERE id = $1 AND role IN ('motorista') LIMIT 1",
+        [data.user_id]
+      );
+      if (!linked[0]) throw new Error("Usuário motorista vinculado não encontrado.");
+    }
 
+    const driverId = crypto.randomUUID();
     const rows = await query<Driver>(
-      `INSERT INTO drivers (name, license_number, phone, cpf, rg, cnh_category, cnh_expiry, status, vehicle_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+      `INSERT INTO drivers (id, name, license_number, phone, cpf, rg, cnh_category, cnh_expiry, status, vehicle_id, user_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
       [
+        driverId,
         data.name.trim(),
         data.license_number.replace(/\D/g, ""),
         data.phone ?? null,
@@ -97,6 +139,7 @@ export class DriverService {
         data.cnh_expiry ?? null,
         data.status ?? "ativo",
         data.vehicle_id ?? null,
+        data.user_id ?? null,
       ]
     );
     return this.findById(rows[0].id);
@@ -133,6 +176,7 @@ export class DriverService {
         cnh_expiry = COALESCE($9, cnh_expiry),
         status = COALESCE($10, status),
         vehicle_id = COALESCE($11, vehicle_id),
+        user_id = COALESCE($12, user_id),
         updated_at = NOW()
        WHERE id = $1 RETURNING *`,
       [
@@ -147,6 +191,7 @@ export class DriverService {
         data.cnh_expiry,
         data.status,
         data.vehicle_id,
+        (data as { user_id?: string }).user_id,
       ]
     );
     if (rows[0]) {

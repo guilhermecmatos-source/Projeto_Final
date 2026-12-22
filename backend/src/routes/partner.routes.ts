@@ -4,16 +4,13 @@ import { authenticate, authorize } from "../middlewares/auth.middleware";
 
 const router = Router();
 
-router.use(authenticate);
+// Parceiros têm CNPJ/contato comercial: só administrador/gestor.
+router.use(authenticate, authorize("administrador", "gestor"));
 
 router.get("/", (req, res) => partnerController.list(req, res));
-router.post("/tickets", authorize("administrador", "gestor", "admin", "attendant"), (req, res) =>
-  partnerController.createTicket(req, res)
-);
+router.post("/tickets", (req, res) => partnerController.createTicket(req, res));
 router.get("/:id", (req, res) => partnerController.get(req, res));
 router.post("/:id/messages", (req, res) => partnerController.messages(req, res));
-router.post("/", authorize("administrador", "gestor", "admin", "attendant"), (req, res) =>
-  partnerController.create(req, res)
-);
+router.post("/", (req, res) => partnerController.create(req, res));
 
 export default router;

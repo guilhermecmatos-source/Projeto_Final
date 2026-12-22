@@ -149,7 +149,16 @@ export async function query<T = unknown>(
       return [];
     }
   }
-  return fetchAfterWrite<T>(baseSql, mappedParams, returningClause, explicitId);
+  // UPDATE/DELETE ... WHERE id = $n: o id é params[n-1], não o primeiro
+  // placeholder que aparece no SQL (que costuma ser um campo do SET).
+  let idParams = mappedParams;
+  if (op === "UPDATE" || op === "DELETE") {
+    const whereId = text.match(/WHERE\s+(?:\w+\.)?id\s*=\s*\$(\d+)/i);
+    if (whereId && params) {
+      idParams = [params[parseInt(whereId[1], 10) - 1]];
+    }
+  }
+  return fetchAfterWrite<T>(baseSql, idParams, returningClause, explicitId);
 }
 
 export function getDbName(): string {

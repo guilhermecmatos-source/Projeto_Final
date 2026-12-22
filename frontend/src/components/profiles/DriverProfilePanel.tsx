@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import SideProfilePanel from "./SideProfilePanel";
 import Icon from "@/components/ui/Icon";
+import AuthenticatedImage from "@/components/ui/AuthenticatedImage";
 import { driversApi, uploadsApi } from "@/services/api";
 
 interface DriverDetail {
@@ -124,7 +125,7 @@ export default function DriverProfilePanel({ driverId, onClose }: DriverProfileP
             <div className="h-20 w-20 overflow-hidden rounded-full border-2 border-green-500 bg-surface-container-high shadow-md">
               {driver.profile_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={driver.profile_image_url} alt="" className="h-full w-full object-cover" />
+                <AuthenticatedImage src={driver.profile_image_url} alt="" className="h-full w-full object-cover" />
               ) : (
                 <span className="flex h-full w-full items-center justify-center text-3xl font-bold text-primary">
                   {driver.name.charAt(0)}
@@ -164,12 +165,9 @@ export default function DriverProfilePanel({ driverId, onClose }: DriverProfileP
               <div className="flex gap-2">
                 {/* Photo */}
                 <div className="w-[32%] aspect-[3/4] bg-slate-900/40 rounded border border-white/10 overflow-hidden flex items-center justify-center shrink-0">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&q=80&w=150"
-                    alt="CNH Avatar"
-                    className="h-full w-full object-cover grayscale brightness-90"
-                  />
+                  <span aria-hidden className="flex h-full w-full items-center justify-center text-2xl font-black text-white/70">
+                    {driver.name.trim().split(/\s+/).slice(0, 2).map((parte: string) => parte[0]).join("").toUpperCase()}
+                  </span>
                 </div>
                 {/* Details inside CNH */}
                 <div className="min-w-0 flex-1 flex flex-col justify-between text-[7px] leading-tight">

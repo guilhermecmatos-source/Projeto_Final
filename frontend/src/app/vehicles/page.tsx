@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
+import AuthenticatedImage from "@/components/ui/AuthenticatedImage";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import { showToast } from "@/components/ui/Toast";
@@ -167,7 +168,7 @@ export default function VehiclesPage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="SEDE CENTRAL / UNIDADE OPERACIONAL / FLEET"
+        breadcrumb="Frota"
         title="Inventário de Frota"
         subtitle="Gestão de cavalos mecânicos, caminhões e utilitários da geradora."
         actions={
@@ -260,7 +261,7 @@ export default function VehiclesPage() {
                 )}
                 {v.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <AuthenticatedImage
                     src={v.image}
                     alt={`${v.brand} ${v.model}`}
                     className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
@@ -272,7 +273,7 @@ export default function VehiclesPage() {
                       if (parent && !parent.querySelector(".fallback-placeholder")) {
                         const fallback = document.createElement("div");
                         fallback.className = "fallback-placeholder flex items-center justify-center flex-col text-slate-500 w-full h-full bg-gradient-to-br from-[#0c132b] to-[#1a2744]";
-                        fallback.innerHTML = `<span class="material-symbols-outlined text-3xl mb-1">directions_car</span><span class="text-[9px] font-bold uppercase tracking-widest">${v.brand} ${v.model}</span>`;
+                        fallback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-8 w-8 mb-1" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg><span class="text-[9px] font-bold uppercase tracking-widest">${v.brand} ${v.model}</span>`;
                         parent.appendChild(fallback);
                       }
                     }}
@@ -295,11 +296,11 @@ export default function VehiclesPage() {
                 <div className="grid grid-cols-2 gap-4 mb-4">
                   <div>
                     <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mb-1">QUILOMETRAGEM</p>
-                    <p className="text-sm font-bold text-white">{v.mileage.toLocaleString()} km</p>
+                    <p className="text-sm font-bold text-white">{v.mileage.toLocaleString("pt-BR")} km</p>
                   </div>
                   <div>
                     <p className="text-[8px] font-bold text-slate-500 uppercase tracking-widest mb-1">DIESEL CONSUMO</p>
-                    <p className="text-sm font-bold text-[#FCA311]">{v.consumption} Km/L</p>
+                    <p className="text-sm font-bold text-[#FCA311]">{v.consumption.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L</p>
                   </div>
                 </div>
 
@@ -334,7 +335,7 @@ export default function VehiclesPage() {
             <div className="h-56 bg-surface-container-high relative flex items-center justify-center overflow-hidden">
               {selectedVehicle.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <AuthenticatedImage
                   src={selectedVehicle.image}
                   alt={selectedVehicle.brand}
                   className="w-full h-full object-cover"
@@ -345,7 +346,7 @@ export default function VehiclesPage() {
                     if (parent && !parent.querySelector(".fallback-placeholder")) {
                       const fallback = document.createElement("div");
                       fallback.className = "fallback-placeholder flex items-center justify-center flex-col text-slate-500 w-full h-full bg-gradient-to-br from-[#0c132b] to-[#1a2744]";
-                      fallback.innerHTML = `<span class="material-symbols-outlined text-5xl mb-2">directions_car</span><span class="text-xs font-bold uppercase tracking-widest">${selectedVehicle.brand} ${selectedVehicle.model}</span>`;
+                      fallback.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-12 w-12 mb-2" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg><span class="text-xs font-bold uppercase tracking-widest">${selectedVehicle.brand} ${selectedVehicle.model}</span>`;
                       parent.appendChild(fallback);
                     }
                   }}
@@ -379,7 +380,7 @@ export default function VehiclesPage() {
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant/10 pb-2">
                   <span className="text-[10px] text-slate-500 font-medium">Odômetro</span>
-                  <span className="text-[11px] font-bold text-white">{selectedVehicle.mileage.toLocaleString()} km</span>
+                  <span className="text-[11px] font-bold text-white">{selectedVehicle.mileage.toLocaleString("pt-BR")} km</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant/10 pb-2">
                   <span className="text-[10px] text-slate-500 font-medium">Ano</span>
@@ -387,7 +388,7 @@ export default function VehiclesPage() {
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant/10 pb-2">
                   <span className="text-[10px] text-slate-500 font-medium">Méd. Consumo</span>
-                  <span className="text-[11px] font-bold text-white">{selectedVehicle.consumption} Km/L</span>
+                  <span className="text-[11px] font-bold text-white">{selectedVehicle.consumption.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/L</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-outline-variant/10 pb-2">
                   <span className="text-[10px] text-slate-500 font-medium">Tipo Motor</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Icon from "@/components/ui/Icon";
 import AppShell from "@/components/layout/AppShell";
 import PageHeader from "@/components/ui/PageHeader";
 import LoadingState from "@/components/ui/LoadingState";
@@ -95,7 +96,7 @@ export default function IntelligencePage() {
   return (
     <AppShell>
       <PageHeader
-        title="Central de Business Intelligence"
+        title="Central de Inteligência de Negócios"
         subtitle="Dados operacionais em tempo real — conectado ao backend FleetAI"
       />
 
@@ -164,7 +165,7 @@ export default function IntelligencePage() {
                   },
                   {
                     label: "Margem Global",
-                    value: `${analytics.billing.globalProfitMargin.toFixed(1)}%`,
+                    value: `${analytics.billing.globalProfitMargin.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`,
                     icon: "trending_up",
                     color: analytics.billing.globalProfitMargin >= 0 ? "text-green-400" : "text-red-400",
                   },
@@ -172,7 +173,7 @@ export default function IntelligencePage() {
                   <div key={card.label} className="raised-card p-4">
                     <div className="flex items-start justify-between">
                       <p className="text-label-md uppercase text-on-surface-variant">{card.label}</p>
-                      <span className={`material-symbols-outlined text-xl ${card.color}`}>{card.icon}</span>
+                      <Icon name={card.icon} className={`text-xl ${card.color}`} />
                     </div>
                     <p className={`mt-2 text-headline-md font-black ${card.color}`}>{card.value}</p>
                   </div>
@@ -181,7 +182,7 @@ export default function IntelligencePage() {
 
               {/* Cards por região */}
               <div>
-                <h3 className="mb-3 text-headline-sm text-primary">Performance por Unidade Regional</h3>
+                <h3 className="mb-3 text-headline-sm text-primary">Desempenho por Unidade Regional</h3>
                 <div className="grid gap-4 sm:grid-cols-3">
                   {analytics.regions.map((r) => (
                     <div key={r.region} className="raised-card p-4">
@@ -196,7 +197,7 @@ export default function IntelligencePage() {
                               : "bg-red-500/20 text-red-400"
                           }`}
                         >
-                          {r.profitMargin.toFixed(1)}% Margem
+                          {r.profitMargin.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% Margem
                         </span>
                       </div>
                       <div className="space-y-1.5 text-sm text-on-surface-variant">
@@ -268,7 +269,7 @@ export default function IntelligencePage() {
                           </span>
                           <div className="flex items-center gap-3 text-sm">
                             <span className="text-on-surface-variant">{c.vehicleCount} veículo(s)</span>
-                            <span className="font-bold text-primary">{c.avgKmPerL.toFixed(2)} km/L</span>
+                            <span className="font-bold text-primary">{c.avgKmPerL.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km/L</span>
                           </div>
                         </div>
                         <MiniBar value={c.avgKmPerL} max={maxKmPerL} color="bg-primary" />
@@ -357,7 +358,7 @@ export default function IntelligencePage() {
                             <td className="px-4 py-3 text-on-surface-variant">{d.cnhCategory}</td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2">
-                                <span className="font-black text-primary">{d.score.toFixed(1)}</span>
+                                <span className="font-black text-primary">{d.score.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>
                                 <div className="h-1.5 w-16 rounded-full bg-surface-container-highest overflow-hidden">
                                   <div
                                     className="h-full rounded-full bg-primary"

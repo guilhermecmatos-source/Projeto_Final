@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
+import AuthenticatedImage from "@/components/ui/AuthenticatedImage";
 import Icon from "@/components/ui/Icon";
 import { showToast } from "@/components/ui/Toast";
 
@@ -22,7 +23,7 @@ const VEHICLES = [
     autonomy: 1400,
     views: 325,
     likes: 58,
-    image: "https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&q=80&w=600",
+    image: "/images/scania.png",
     description: "Cavalo mecânico Scania R 450 ano 2024. Único dono, teto alto, cabine leito estendida. Revisões realizadas em concessionária autorizada Scania. Pneus novos.",
     odometer: 125430,
   },
@@ -57,16 +58,16 @@ const SUBTABS = [
   "VISTORIA DIGITAL",
   "COFRE DIGITAL",
   "PORTAL DO CLIENTE",
-  "DASHBOARD PREMIUM",
+  "PAINEL PREMIUM",
 ];
 
 const BREADCRUMBS: Record<string, string> = {
-  "VEÍCULOS À VENDA": "COMMERCIAL-SALE-VEHICLES",
-  "VEÍCULOS PARA LOCAÇÃO": "COMMERCIAL-SALE-VEHICLES",
-  "SOLICITAÇÕES DE COMPRA": "COMMERCIAL-SALES",
-  "SOLICITAÇÕES DE LOCAÇÃO": "COMMERCIAL-RENTALS",
-  "CONTRATOS DE LOCAÇÃO": "COMMERCIAL-CONTRACTS",
-  "PORTAL DO CLIENTE": "COMMERCIAL-CLIENT-PORTAL",
+  "VEÍCULOS À VENDA": "VEÍCULOS À VENDA",
+  "VEÍCULOS PARA LOCAÇÃO": "VEÍCULOS PARA LOCAÇÃO",
+  "SOLICITAÇÕES DE COMPRA": "SOLICITAÇÕES DE COMPRA",
+  "SOLICITAÇÕES DE LOCAÇÃO": "SOLICITAÇÕES DE LOCAÇÃO",
+  "CONTRATOS DE LOCAÇÃO": "CONTRATOS DE LOCAÇÃO",
+  "PORTAL DO CLIENTE": "PORTAL DO CLIENTE",
 };
 
 export default function MarketplacePage() {
@@ -83,7 +84,7 @@ export default function MarketplacePage() {
     }
   };
 
-  const currentBreadcrumb = BREADCRUMBS[activeTab] || "COMMERCIAL";
+  const currentBreadcrumb = BREADCRUMBS[activeTab] || "COMERCIAL";
 
   return (
     <AppShell>
@@ -212,7 +213,7 @@ export default function MarketplacePage() {
                 <div className="h-48 relative overflow-hidden bg-surface-container-high flex items-center justify-center">
                   {v.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={v.image} alt={v.model} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                    <AuthenticatedImage src={v.image} alt={v.model} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                   ) : (
                     <div className="flex items-center justify-center flex-col text-slate-600 w-full h-full bg-slate-900">
                       <div className="flex items-center gap-1 opacity-50 absolute top-4 left-4">
@@ -263,7 +264,7 @@ export default function MarketplacePage() {
                       <p className="text-[10px] text-slate-400 font-medium mt-1">Placa: {v.plate} | Ano: {v.year} | Cor: {v.color}</p>
                     </div>
                     <span className="px-2 py-0.5 rounded bg-white/10 text-white font-bold font-mono text-[9px] border border-white/20 whitespace-nowrap">
-                      KM: {v.odometer.toLocaleString()}
+                      KM: {v.odometer.toLocaleString("pt-BR")}
                     </span>
                   </div>
 
@@ -295,7 +296,7 @@ export default function MarketplacePage() {
                 <div className="md:w-1/2 relative bg-surface-container-high flex flex-col min-h-[300px]">
                   {selectedVehicle.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={selectedVehicle.image} alt={selectedVehicle.brand} className="absolute inset-0 w-full h-full object-cover" />
+                    <AuthenticatedImage src={selectedVehicle.image} alt={selectedVehicle.brand} className="absolute inset-0 w-full h-full object-cover" />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center flex-col text-slate-600 bg-slate-900">
                       <div className="flex items-center gap-2 absolute top-6 left-6 text-slate-500">
@@ -308,7 +309,7 @@ export default function MarketplacePage() {
                     <div className="grid grid-cols-1 gap-3">
                       <div className="flex items-center justify-between border-b border-white/10 pb-2">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Odômetro Total</span>
-                        <span className="text-xs font-bold text-white">{selectedVehicle.odometer.toLocaleString()} km</span>
+                        <span className="text-xs font-bold text-white">{selectedVehicle.odometer.toLocaleString("pt-BR")} km</span>
                       </div>
                       <div className="flex items-center justify-between border-b border-white/10 pb-2">
                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Consumo Diesel</span>
@@ -810,7 +811,7 @@ export default function MarketplacePage() {
         </div>
       )}
 
-      {activeTab === "DASHBOARD PREMIUM" && (
+      {activeTab === "PAINEL PREMIUM" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             <div className="raised-card bg-[#0c132b]/80 border-outline-variant/30 rounded-2xl p-5 border-l-2 border-l-[#FCA311]">

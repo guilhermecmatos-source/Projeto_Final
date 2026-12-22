@@ -237,7 +237,7 @@ export default function TravelsPage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="Logistics"
+        breadcrumb="Viagens"
         title="Controle de Viagens e Logística"
         subtitle="Geração de requisições RUV e lançamentos de despacho operacional."
         actions={

@@ -161,8 +161,8 @@ export default function LogisticsPage() {
       "🔴 Alerta ANTT: Fiscalização de peso por eixo ativa na balança de Estreito (MA).",
     ];
     const msg = riskMessages[Math.floor(Math.random() * riskMessages.length)];
-    addLog(msg, "warning");
-    showToast("Novo alerta operacional injetado no Feed!", "info");
+    addLog(`[Demonstração] ${msg}`, "warning");
+    showToast("Alerta de demonstração adicionado ao feed (não é um alerta real).", "info");
   };
 
   // ── API load ─────────────────────────────────────────────────────────────
@@ -233,7 +233,7 @@ export default function LogisticsPage() {
     <AppShell>
       <ErrorBoundary>
         <PageHeader
-          breadcrumb="Logistics"
+          breadcrumb="Logística"
           title="Logística Corporativa & Viagens"
           subtitle="Manifesto de carga, despachos assistidos por IA e monitoramento de ocorrências em tempo real."
           actions={

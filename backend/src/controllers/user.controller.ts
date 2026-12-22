@@ -43,7 +43,7 @@ export class UserController {
 
   async update(req: Request, res: Response) {
     try {
-      const user = await userService.update(req.params.id, req.body);
+      const user = await userService.update(req.params.id, { ...req.body, _actorId: req.user?.userId });
       if (!user) return sendError(res, 404, "Usuário não encontrado");
       await auditService.log({
         entityType: "user",
@@ -60,7 +60,7 @@ export class UserController {
 
   async delete(req: Request, res: Response) {
     try {
-      const deleted = await userService.delete(req.params.id);
+      const deleted = await userService.delete(req.params.id, req.user?.userId);
       if (!deleted) return sendError(res, 404, "Usuário não encontrado");
       await auditService.log({
         entityType: "user",
@@ -71,6 +71,10 @@ export class UserController {
       });
       return res.status(204).send();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("si mesmo") || msg.includes("último administrador")) {
+        return sendError(res, 400, msg);
+      }
       console.error("[user.delete]", err);
       return sendError(res, 500, "Erro ao excluir usuário");
     }
@@ -97,7 +101,7 @@ export class UserController {
 
   async reject(req: Request, res: Response) {
     try {
-      const success = await userService.reject(req.params.id);
+      const success = await userService.reject(req.params.id, req.user?.userId);
       if (!success) return sendError(res, 404, "Usuário não encontrado");
       await auditService.log({
         entityType: "user",
@@ -109,6 +113,10 @@ export class UserController {
       });
       return res.status(204).send();
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("si mesmo") || msg.includes("último administrador")) {
+        return sendError(res, 400, msg);
+      }
       console.error("[user.reject]", err);
       return sendError(res, 500, "Erro ao rejeitar usuário");
     }

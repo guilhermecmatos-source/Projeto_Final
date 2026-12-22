@@ -5,7 +5,8 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/dashboard", label: "Painel", icon: "dashboard" },
+  { href: "/travels", label: "Viagens", icon: "route" },
   { href: "/users", label: "Usuários", icon: "manage_accounts" },
   { href: "/vehicles", label: "Veículos", icon: "directions_car" },
   { href: "/drivers", label: "Motoristas", icon: "person" },
@@ -15,6 +16,8 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/inspection", label: "Inspeções", icon: "fact_check" },
   { href: "/reports", label: "Relatórios", icon: "bar_chart" },
   { href: "/bi", label: "BI", icon: "insights" },
+  { href: "/intelligence", label: "Inteligência", icon: "psychology" },
+  { href: "/comercial", label: "Comercial / Financeiro", icon: "payments" },
   { href: "/documents", label: "Documentos", icon: "folder" },
   { href: "/copilot", label: "Copilot IA", icon: "smart_toy" },
   { href: "/notifications", label: "Notificações", icon: "notifications" },

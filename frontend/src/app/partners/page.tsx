@@ -200,7 +200,6 @@ export default function PartnersPage() {
         <head>
           <title>Dossiê Operacional - ${partner.name}</title>
           <style>
-            @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap');
             body {
               font-family: 'Inter', sans-serif;
               background-color: #ffffff;
@@ -420,7 +419,7 @@ export default function PartnersPage() {
     <AppShell>
       <header className="mb-8">
         <p className="text-[9px] font-bold uppercase text-[#FCA311] tracking-widest mb-2 flex items-center gap-2">
-          SEDE CENTRAL / UNIDADE OPERACIONAL / <span className="text-white">PARTNERS</span>
+          SEDE CENTRAL / UNIDADE OPERACIONAL / <span className="text-white">PARCEIROS</span>
         </p>
         <h1 className="text-2xl font-black text-[#FCA311] tracking-wide mb-1">Gestão de Parceiros & Oficinas</h1>
         <p className="text-[11px] text-slate-400 font-medium">

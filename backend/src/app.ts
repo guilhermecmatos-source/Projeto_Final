@@ -2,11 +2,14 @@ import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import helmet from "helmet";
 import multer from "multer";
+import fs from "fs";
 import path from "path";
+import rateLimit from "express-rate-limit";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger";
 import { getAllowedCorsOrigins } from "./config/env";
 import { pingDatabase } from "./database/connection";
+import { authenticate, authorize } from "./middlewares/auth.middleware";
 
 import authRoutes from "./routes/auth.routes";
 import vehicleRoutes from "./routes/vehicle.routes";
@@ -28,24 +31,46 @@ import marketplaceRoutes from "./routes/marketplace.routes";
 import telemetryRoutes from "./routes/telemetry.routes";
 import aiChatRoutes from "./routes/ai-chat.routes";
 
+const UPLOAD_DIR = path.resolve(process.cwd(), "uploads");
+const UPLOAD_EXT = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf"]);
+
 export function createApp() {
   const app = express();
   const allowedOrigins = getAllowedCorsOrigins();
+  const isProd = process.env.NODE_ENV === "production";
 
   app.disable("x-powered-by");
+  if (process.env.TRUST_PROXY === "true") {
+    app.set("trust proxy", 1);
+  }
   app.use(
     helmet({
-      crossOriginResourcePolicy: { policy: "cross-origin" },
-      contentSecurityPolicy: false,
+      crossOriginResourcePolicy: { policy: "same-site" },
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'", "'unsafe-inline'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", "data:", "blob:"],
+          connectSrc: ["'self'"],
+          fontSrc: ["'self'", "data:"],
+          objectSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'self'"],
+          formAction: ["'self'"],
+        },
+      },
     })
   );
 
+  // CORS restrito: só origens de CORS_ORIGIN (em dev, localhost:3000).
+  // Lista vazia NÃO libera tudo; requisição sem Origin (curl/proxy interno)
+  // continua permitida porque não é uma origem de navegador.
   app.use(
     cors({
       origin(origin, callback) {
-        // Allow server-to-server / curl / Next.js proxy requests without Origin header
         if (!origin) return callback(null, true);
-        if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        if (allowedOrigins.includes(origin)) {
           return callback(null, true);
         }
         return callback(new Error("Origin not allowed by CORS"));
@@ -54,8 +79,17 @@ export function createApp() {
     })
   );
 
+  const generalLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: process.env.NODE_ENV === "test" ? 10000 : 600,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => req.path === "/health",
+    message: { error: "Muitas requisições. Tente novamente em alguns minutos." },
+  });
+  app.use(generalLimiter);
+
   app.use(express.json({ limit: "2mb" }));
-  app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
 
   app.get("/health", async (_req, res) => {
     try {
@@ -66,8 +100,42 @@ export function createApp() {
     }
   });
 
-  app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-  app.get("/api-docs.json", (_req, res) => {
+  // Arquivos enviados (CNH, foto, recibo) nunca são públicos:
+  // exige JWT válido e bloqueia path traversal.
+  app.get("/uploads/:filename", authenticate, (req, res) => {
+    const filename = path.basename(String(req.params.filename || ""));
+    if (!filename || filename !== req.params.filename) {
+      return res.status(400).json({ error: "Nome de arquivo inválido." });
+    }
+    if (!UPLOAD_EXT.has(path.extname(filename).toLowerCase())) {
+      return res.status(404).json({ error: "Arquivo não encontrado." });
+    }
+    const filePath = path.resolve(UPLOAD_DIR, filename);
+    if (!filePath.startsWith(UPLOAD_DIR + path.sep)) {
+      return res.status(400).json({ error: "Nome de arquivo inválido." });
+    }
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: "Arquivo não encontrado." });
+    }
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.sendFile(filePath);
+  });
+
+  // Swagger: aberto só fora de produção; em produção, só com
+  // SWAGGER_ENABLED=true e login de administrador/gestor.
+  const swaggerGuard: express.RequestHandler[] =
+    isProd && process.env.SWAGGER_ENABLED !== "true"
+      ? [
+          (_req, res) => {
+            res.status(404).json({ error: "Route not found" });
+          },
+        ]
+      : isProd
+        ? [authenticate, authorize("administrador", "gestor")]
+        : [];
+  app.use("/api-docs", ...swaggerGuard, swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+  app.get("/api-docs.json", ...swaggerGuard, (_req, res) => {
     res.json(swaggerSpec);
   });
 
@@ -95,7 +163,6 @@ export function createApp() {
     res.status(404).json({ error: "Route not found" });
   });
 
-  // Centralized error handler (Multer, JSON parse, CORS, unexpected errors)
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     if (err instanceof multer.MulterError) {
       if (err.code === "LIMIT_FILE_SIZE") {

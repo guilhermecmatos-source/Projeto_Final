@@ -43,6 +43,7 @@ export interface Vehicle {
 
 export interface Driver {
   id: string;
+  user_id?: string | null;
   name: string;
   license_number: string;
   phone: string;

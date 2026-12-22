@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import AuthenticatedImage from "@/components/ui/AuthenticatedImage";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import ActionButton from "@/components/ui/ActionButton";
@@ -12,6 +13,8 @@ import { formatBRL } from "@/lib/currency";
 import { formatPlateDisplay } from "@/lib/validators";
 import CurrencyField from "@/components/forms/CurrencyField";
 import MediaUpload from "@/components/forms/MediaUpload";
+import { extractApiError } from "@/lib/api-errors";
+import { showToast } from "@/components/ui/Toast";
 
 interface MaintenanceRow {
   id: string;
@@ -55,6 +58,8 @@ export default function MaintenancePage() {
   const [criticalAlert, setCriticalAlert] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<MaintenanceRow | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<MaintenanceRow | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Media upload state
   const [defectFile, setDefectFile] = useState<File | null>(null);
@@ -66,9 +71,9 @@ export default function MaintenancePage() {
         setHistory(Array.isArray(listRes.data) ? listRes.data : []);
         setVehicles(Array.isArray(vehRes.data) ? vehRes.data : []);
         const alerts = alertRes.data as { predictive?: { message: string }[] };
-        setCriticalAlert(alerts?.predictive?.[0]?.message ?? "Atenção: 1 Alerta Preditivo Crítico de Alta Temperatura Identificado no Volvo FH 540.");
+        setCriticalAlert(alerts?.predictive?.[0]?.message ?? null);
       })
-      .catch(() => setCriticalAlert("Atenção: 1 Alerta Preditivo Crítico de Alta Temperatura Identificado no Volvo FH 540."))
+      .catch(() => setCriticalAlert(null))
       .finally(() => setLoading(false));
   }, []);
 
@@ -100,6 +105,56 @@ export default function MaintenancePage() {
     }
   }
 
+  async function reloadHistory() {
+    const listRes = await maintenanceApi.list();
+    const rows = Array.isArray(listRes.data) ? listRes.data : [];
+    setHistory(rows);
+    return rows as MaintenanceRow[];
+  }
+
+  async function handleEditSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!editingItem) return;
+    setSaving(true);
+    setActionError(null);
+    const form = new FormData(e.currentTarget);
+    try {
+      await maintenanceApi.update(editingItem.id, {
+        type: form.get("type"),
+        description: form.get("description"),
+        cost: Number(form.get("cost")),
+        scheduled_at: form.get("scheduled_at") || editingItem.scheduled_at,
+      });
+      const rows = await reloadHistory();
+      const updated = rows.find((h) => h.id === editingItem.id);
+      if (updated) setSelectedItem(updated);
+      setEditingItem(null);
+      showToast("Ordem de manutenção atualizada.", "success");
+    } catch (err) {
+      // Sem fingir sucesso: se o endpoint ainda não existir, avisa e mantém a lista.
+      setActionError(extractApiError(err, "Não foi possível editar. Essa função pode ainda não estar disponível no servidor."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete(item: MaintenanceRow) {
+    if (!confirm(`Excluir a ordem de manutenção do veículo ${formatPlateDisplay(item.vehicle_plate)}?`)) return;
+    setSaving(true);
+    setActionError(null);
+    try {
+      await maintenanceApi.remove(item.id);
+      await reloadHistory();
+      setSelectedItem(null);
+      setActiveTab("list");
+      showToast("Ordem de manutenção excluída.", "success");
+    } catch (err) {
+      setActionError(extractApiError(err, "Não foi possível excluir. Essa função pode ainda não estar disponível no servidor."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const openProfile = (item: MaintenanceRow) => {
     setSelectedItem(item);
     setActiveTab("profile");
@@ -112,12 +167,12 @@ export default function MaintenancePage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="Maintenance"
+        breadcrumb="Manutenção"
         title="Manutenção e Ocorrências"
         subtitle="Alertas preditivos termográficos, ocorrências em rodovia e histórico faturado."
         actions={
-          <div className="flex items-center gap-3">
-            <div className="flex gap-2 bg-[#0F172A] p-1.5 rounded-lg border border-outline-variant/30">
+          <div className="flex max-w-full flex-wrap items-center gap-3">
+            <div className="flex max-w-full flex-wrap gap-2 bg-[#0F172A] p-1.5 rounded-lg border border-outline-variant/30">
               <button
                 type="button"
                 onClick={() => setActiveTab("list")}
@@ -150,6 +205,12 @@ export default function MaintenancePage() {
         }
       />
 
+      {actionError && (
+        <div role="alert" className="mb-4 rounded-xl border border-error/50 bg-error-container/20 p-4 text-sm text-error">
+          {actionError}
+        </div>
+      )}
+
       {activeTab === "list" && (
         <>
           {criticalAlert && (
@@ -162,18 +223,18 @@ export default function MaintenancePage() {
           )}
 
           {/* KPIs */}
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="raised-card p-4 text-center bg-[#0c132b]/60">
+          <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+            <div className="raised-card min-w-0 p-2 sm:p-4 text-center bg-[#0c132b]/60">
               <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Total de OMs</p>
               <p className="text-2xl font-bold text-primary">{history.length}</p>
               <p className="text-[9px] text-slate-500 mt-1">ordens no histórico</p>
             </div>
-            <div className="raised-card p-4 text-center bg-[#0c132b]/60">
+            <div className="raised-card min-w-0 p-2 sm:p-4 text-center bg-[#0c132b]/60">
               <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Custo Total</p>
-              <p className="text-2xl font-bold text-[#FCA311]">{formatBRL(totalCost)}</p>
+              <p className="break-words text-base font-bold text-[#FCA311] sm:text-2xl">{formatBRL(totalCost)}</p>
               <p className="text-[9px] text-slate-500 mt-1">{completedCount} concluídas · {pendingCount} em execução</p>
             </div>
-            <div className="raised-card p-4 text-center bg-[#0c132b]/60">
+            <div className="raised-card min-w-0 p-2 sm:p-4 text-center bg-[#0c132b]/60">
               <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Status Geral</p>
               <p className="text-2xl font-bold text-green-400">{history.length > 0 ? Math.round((completedCount / history.length) * 100) : 0}%</p>
               <p className="text-[9px] text-slate-500 mt-1">taxa de conclusão</p>
@@ -208,7 +269,7 @@ export default function MaintenancePage() {
                     <div className="mt-2 rounded-lg bg-surface-container-high p-2 text-xs text-on-surface-variant line-clamp-2">{h.description}</div>
                     {h.photo_url && (
                       <div className="mt-3 rounded-lg overflow-hidden border border-outline-variant/20 h-20">
-                        <img src={h.photo_url} alt="Defeito" className="w-full h-full object-cover" />
+                        <AuthenticatedImage src={h.photo_url} alt="Defeito" className="w-full h-full object-cover" />
                       </div>
                     )}
                     <div className="mt-3 flex justify-between items-center text-xs">
@@ -237,6 +298,23 @@ export default function MaintenancePage() {
             >
               <Icon name="arrow_back" /> Voltar para a Lista
             </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { setActionError(null); setEditingItem(selectedItem); }}
+                disabled={saving}
+                className="flex items-center gap-1.5 rounded-lg border border-primary/50 px-4 py-2 text-xs font-bold uppercase text-primary hover:bg-primary/10 transition disabled:opacity-50"
+              >
+                <Icon name="edit" className="text-sm" /> Editar
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDelete(selectedItem)}
+                disabled={saving}
+                className="flex items-center gap-1.5 rounded-lg border border-error/50 px-4 py-2 text-xs font-bold uppercase text-error hover:bg-error/10 transition disabled:opacity-50"
+              >
+                <Icon name="delete" className="text-sm" /> Excluir
+              </button>
             {!selectedItem.completed_at && (
               <button
                 type="button"
@@ -261,6 +339,7 @@ export default function MaintenancePage() {
                 <Icon name="check" className="text-sm" /> {saving ? "Processando..." : "Concluir Manutenção"}
               </button>
             )}
+            </div>
           </div>
 
           <div className="grid gap-6 md:grid-cols-12">
@@ -271,7 +350,7 @@ export default function MaintenancePage() {
                 </h3>
                 {selectedItem.photo_url ? (
                   <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-white/5 shadow-xl select-none group">
-                    <img
+                    <AuthenticatedImage
                       src={selectedItem.photo_url}
                       alt="Evidência do Defeito"
                       className="w-full h-full object-cover transition duration-300 group-hover:scale-105"
@@ -371,6 +450,29 @@ export default function MaintenancePage() {
           />
           <button type="submit" disabled={saving} className="btn-primary w-full uppercase">{saving ? "Gravando..." : "Adicionar Ordem"}</button>
         </form>
+      </FormModal>
+
+      <FormModal
+        open={!!editingItem}
+        onClose={() => setEditingItem(null)}
+        title="Editar Ordem de Manutenção"
+        subtitle={editingItem ? `Veículo ${formatPlateDisplay(editingItem.vehicle_plate)}` : ""}
+        wide
+      >
+        {editingItem && (
+          <form className="space-y-3" onSubmit={handleEditSubmit}>
+            {actionError && (
+              <div role="alert" className="rounded-lg border border-error/50 bg-error-container/20 p-3 text-xs text-error">
+                {actionError}
+              </div>
+            )}
+            <FormField label="Tipo de Intervenção" name="type" defaultValue={editingItem.type} options={[{ value: "corrective", label: "Corretiva Urgente" }, { value: "preventive", label: "Preventiva" }, { value: "predictive", label: "Preditiva" }]} />
+            <CurrencyField label="Custo Estimado" name="cost" defaultValue={Number(editingItem.cost)} required />
+            <FormField label="Data de Agendamento" name="scheduled_at" type="date" defaultValue={String(editingItem.scheduled_at).slice(0, 10)} />
+            <FormField label="Descrição Detalhada do Problema" name="description" as="textarea" rows={4} defaultValue={editingItem.description} />
+            <button type="submit" disabled={saving} className="btn-primary w-full uppercase">{saving ? "Salvando..." : "Salvar Alterações"}</button>
+          </form>
+        )}
       </FormModal>
     </AppShell>
   );

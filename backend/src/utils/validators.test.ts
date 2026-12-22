@@ -9,6 +9,7 @@ import {
   validatePhone,
   validatePlate,
   validatePositiveNumber,
+  validateStrongPassword,
 } from "./validators";
 
 describe("backend validators", () => {
@@ -49,5 +50,11 @@ describe("backend validators", () => {
     expect(normalizeRole("client")).toBe("solicitante");
     expect(normalizeRole("motorista")).toBe("motorista");
     expect(normalizeRole("unknown")).toBe("solicitante");
+  });
+  it("requires strong passwords (>=10, mixed case and digit)", () => {
+    expect(validateStrongPassword("curta1A").valid).toBe(false);
+    expect(validateStrongPassword("somenteminuscula1").valid).toBe(false);
+    expect(validateStrongPassword("SemNumeroAqui").valid).toBe(false);
+    expect(validateStrongPassword("SenhaForte123").valid).toBe(true);
   });
 });

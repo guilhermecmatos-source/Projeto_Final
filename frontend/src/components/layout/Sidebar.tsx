@@ -6,12 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import Icon from "@/components/ui/Icon";
 import { NAV_ITEMS } from "@/lib/navigation";
 import { filterNavByRole } from "@/lib/permissions";
-import { IMAGES } from "@/lib/images";
 import { User } from "@/types";
 import { authApi } from "@/services/api";
 import { getStoredTheme, applyTheme, ThemeId, THEME_OPTIONS } from "@/lib/themes";
 import { getOfflineMode, saveOfflineMode } from "@/db/localDb";
-import { clearStoredAuth, getStoredAuth, setStoredAuth } from "@/lib/auth-storage";
+import { clearStoredAuth } from "@/lib/auth-storage";
 
 interface SidebarProps {
   user: User | null;
@@ -145,7 +144,7 @@ export default function Sidebar({ user, open = false, onClose }: SidebarProps) {
           <div>
             <h1 className="text-sm font-bold text-primary">FleetAI</h1>
             <p className="text-[9px] uppercase tracking-widest text-on-surface-variant">
-              Operational Control
+              Controle Operacional
             </p>
           </div>
         </div>
@@ -242,36 +241,11 @@ export default function Sidebar({ user, open = false, onClose }: SidebarProps) {
           </div>
         )}
 
-        {/* Modo */}
-        <div className="mb-3 space-y-1">
-          <label className="text-[9px] font-bold uppercase tracking-wider text-on-surface-variant">
-            MODO
-          </label>
-          <select
-            value={user?.role ?? "administrador"}
-            onChange={(e) => {
-              const newRole = e.target.value;
-              const updatedUser = { ...(user ?? {}), role: newRole };
-              setStoredAuth(getStoredAuth().token, updatedUser as Record<string, unknown>);
-              window.location.reload();
-            }}
-            className="w-full cursor-pointer rounded border border-outline-variant bg-surface p-1.5 text-[10px] font-bold uppercase text-on-surface focus:outline-none"
-          >
-            <option value="administrador">Administrador</option>
-            <option value="gestor">Gestor</option>
-            <option value="motorista">Motorista</option>
-            <option value="solicitante">Solicitante</option>
-          </select>
-        </div>
-
         {/* User Info */}
         <div className="mb-3 flex items-center gap-3 rounded-lg bg-surface-container-high p-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={IMAGES.userAvatar}
-            alt=""
-            className="h-9 w-9 shrink-0 rounded-full border border-outline-variant object-cover"
-          />
+          <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-outline-variant bg-primary/20 text-xs font-black text-primary">
+            {(user?.name ?? "Operador").trim().split(/\s+/).slice(0, 2).map((parte: string) => parte[0]).join("").toUpperCase()}
+          </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-primary">{user?.name ?? "Operador"}</p>
             <p className="truncate text-[9px] uppercase text-on-surface-variant">

@@ -4,12 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/ui/Icon";
 import { MOBILE_BOTTOM_NAV } from "@/lib/mobileNav";
+import { filterNavByRole } from "@/lib/permissions";
+import type { User } from "@/types";
 
 interface MobileBottomNavProps {
   onOpenMenu: () => void;
+  user?: User | null;
 }
 
-export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
+export default function MobileBottomNav({ onOpenMenu, user = null }: MobileBottomNavProps) {
+  const items = filterNavByRole(MOBILE_BOTTOM_NAV, user);
   const pathname = usePathname();
 
   return (
@@ -19,7 +23,7 @@ export default function MobileBottomNav({ onOpenMenu }: MobileBottomNavProps) {
       aria-label="Navegação principal"
     >
       <div className="mx-auto flex h-16 max-w-lg items-stretch justify-around">
-        {MOBILE_BOTTOM_NAV.map((item) => {
+        {items.map((item) => {
           const active =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (

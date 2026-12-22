@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
+import crypto from "crypto";
 import { getDbName } from "./connection";
+import { validateStrongPassword } from "../utils/validators";
 
 dotenv.config();
 
@@ -33,7 +35,19 @@ function getBaseConfig(): mysql.ConnectionOptions {
 
 export async function runSeed(conn: mysql.Connection): Promise<void> {
   const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@fleetai.com";
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD || "admin123";
+  // Sem senha padrão conhecida: usa SEED_ADMIN_PASSWORD (forte) ou gera
+  // uma aleatória mostrada uma única vez no log local de instalação.
+  let adminPassword = process.env.SEED_ADMIN_PASSWORD || "";
+  let generatedAdminPassword = false;
+  if (adminPassword) {
+    const check = validateStrongPassword(adminPassword);
+    if (!check.valid) {
+      throw new Error(`SEED_ADMIN_PASSWORD fraca: ${check.message}`);
+    }
+  } else {
+    adminPassword = `Fleet-${crypto.randomBytes(12).toString("base64url")}9a`;
+    generatedAdminPassword = true;
+  }
 
   const [existingAdmin] = await conn.query<mysql.RowDataPacket[]>(
     "SELECT id FROM users WHERE email = ? LIMIT 1",
@@ -48,6 +62,11 @@ export async function runSeed(conn: mysql.Connection): Promise<void> {
       ["Administrador Fleet AI", adminEmail, hash]
     );
     console.log(`[seed] Admin criado: ${adminEmail}`);
+    if (generatedAdminPassword) {
+      console.log(
+        `[seed] Senha inicial do admin (mostrada uma vez, guarde e troque): ${adminPassword}`
+      );
+    }
   } else {
     console.log(`[seed] Admin já existe (${adminEmail}); senha preservada.`);
   }
@@ -55,14 +74,26 @@ export async function runSeed(conn: mysql.Connection): Promise<void> {
   const [gestorRows] = await conn.query<mysql.RowDataPacket[]>(
     "SELECT id FROM users WHERE email = 'gestor@fleetai.com' LIMIT 1"
   );
-  if (gestorRows.length === 0) {
-    const gestorPassword = process.env.SEED_GESTOR_PASSWORD || "gestor123";
+  if (gestorRows.length === 0 && process.env.SEED_GESTOR_PASSWORD) {
+    const gestorPassword = process.env.SEED_GESTOR_PASSWORD;
+    const gestorCheck = validateStrongPassword(gestorPassword);
+    if (!gestorCheck.valid) {
+      throw new Error(`SEED_GESTOR_PASSWORD fraca: ${gestorCheck.message}`);
+    }
     const gestorHash = await bcrypt.hash(gestorPassword, 10);
     await conn.query(
       `INSERT INTO users (name, email, password_hash, role, status, cpf, cargo, unidade)
        VALUES (?, ?, ?, 'gestor', 'approved', '52998224725', 'Gestor de Frota', 'Operações')`,
       ["Maria Gestora", "gestor@fleetai.com", gestorHash]
     );
+  }
+
+  const seedDemo =
+    process.env.SEED_DEMO_DATA === "true" ||
+    (process.env.SEED_DEMO_DATA !== "false" && process.env.NODE_ENV !== "production");
+  if (!seedDemo) {
+    console.log("[seed] Dados de exemplo desativados (produção ou SEED_DEMO_DATA=false).");
+    return;
   }
 
   const [vehicleCount] = await conn.query<mysql.RowDataPacket[]>(

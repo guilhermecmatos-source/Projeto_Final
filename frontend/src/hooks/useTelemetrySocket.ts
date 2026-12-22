@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
 import type { TelemetryAlert } from "@/types";
 import { getSocketUrl } from "@/lib/socket-url";
+import { getStoredAuth } from "@/lib/auth-storage";
 
 export function useTelemetrySocket(
   isAuthenticated: boolean,
@@ -22,6 +23,7 @@ export function useTelemetrySocket(
     if (!socketUrl) return;
 
     const socket = io(socketUrl, {
+      auth: { token: getStoredAuth().token ?? "" },
       transports: ["websocket", "polling"],
       autoConnect: true,
       reconnection: true,

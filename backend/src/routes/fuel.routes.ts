@@ -6,14 +6,34 @@ const router = Router();
 
 router.use(authenticate);
 
-router.get("/", (req, res) => fuelController.list(req, res));
-router.get("/report", (req, res) => fuelController.report(req, res));
-router.get("/monthly", (req, res) => fuelController.monthly(req, res));
-router.get("/patterns/:vehicleId", (req, res) => fuelController.patterns(req, res));
-router.post(
-  "/",
-  authorize("administrador", "gestor", "motorista", "admin", "attendant"),
-  (req, res) => fuelController.create(req, res)
+// Lista: gestor vê tudo; motorista só os próprios (controller filtra).
+router.get("/", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  fuelController.list(req, res)
+);
+// Relatórios financeiros de combustível: só administrador/gestor.
+router.get("/report", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.report(req, res)
+);
+router.get("/monthly", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.monthly(req, res)
+);
+router.get("/patterns/:vehicleId", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.patterns(req, res)
+);
+router.get("/:id", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  fuelController.get(req, res)
+);
+router.post("/", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  fuelController.create(req, res)
+);
+router.put("/:id", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.update(req, res)
+);
+router.patch("/:id", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.update(req, res)
+);
+router.delete("/:id", authorize("administrador", "gestor"), (req, res) =>
+  fuelController.delete(req, res)
 );
 
 export default router;

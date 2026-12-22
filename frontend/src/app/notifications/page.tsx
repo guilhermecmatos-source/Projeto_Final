@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import AppShell from "@/components/layout/AppShell";
+import DemoBadge from "@/components/ui/DemoBadge";
 import Icon from "@/components/ui/Icon";
 import PageHeader from "@/components/ui/PageHeader";
 import { showToast } from "@/components/ui/Toast";
@@ -281,7 +282,7 @@ export default function NotificationsPage() {
       iconName: "assignment_ind",
       iconColor: "text-[#FCA311]",
       borderColor: "border border-[#FCA311]/30",
-      title: `SOLICITAÇÃO DE VIAGEM RUV-${ruvNumber}`,
+      title: `[DEMONSTRAÇÃO] SOLICITAÇÃO DE VIAGEM RUV-${ruvNumber}`,
       description: `Nova solicitação de RUV emitida pelo simulador de eventos em ${new Date().toLocaleTimeString("pt-BR")}.`,
       date: new Date().toISOString().replace("T", " ").substring(0, 16),
       isRead: false,
@@ -310,8 +311,8 @@ export default function NotificationsPage() {
       iconName: "warning",
       iconColor: "text-[#FCA311]",
       borderColor: "border-t-2 border-t-error border-l-2 border-l-error border-r border-r-outline-variant/30 border-b border-b-outline-variant/30",
-      title: `ALERTA: FALHA MECÂNICA DETECTADA (${fltCode})`,
-      description: `Sensores do veículo ${fltCode} detectaram anomalia no sistema de freios. Diagnóstico remoto em andamento.`,
+      title: `[DEMONSTRAÇÃO] ALERTA: FALHA MECÂNICA (${fltCode})`,
+      description: `Alerta simulado pelo simulador de eventos: anomalia de freios no veículo ${fltCode} (demonstração, não é leitura de sensor real).`,
       date: new Date().toISOString().replace("T", " ").substring(0, 16),
       isRead: false,
     };
@@ -344,11 +345,11 @@ export default function NotificationsPage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="SEDE CENTRAL / UNIDADE OPERACIONAL / NOTIFICATIONS"
+        breadcrumb="Notificações"
         title="Central de Notificações & Solicitações"
         subtitle="Homologação e auditoria integrada em tempo real. Monitore alertas do sistema, comunicados do cliente e aprove as RUVs de motoristas."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button
               onClick={handleMarkAllAsRead}
               className="flex items-center gap-1.5 rounded-lg border border-[#FCA311]/50 bg-[#FCA311]/10 px-4 py-2 text-xs font-bold uppercase text-[#FCA311] hover:bg-[#FCA311]/20 transition"
@@ -367,7 +368,7 @@ export default function NotificationsPage() {
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         {/* Left Side: Summary & Simulator */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-span-4">
           <div className="raised-card p-5 bg-[#0c132b]/80 border-outline-variant/30">
             <h3 className="text-[10px] font-bold text-[#FCA311] uppercase tracking-wider mb-4">
               SUMÁRIO OPERACIONAL
@@ -398,7 +399,7 @@ export default function NotificationsPage() {
 
           <div className="raised-card p-5 bg-[#0c132b]/80 border-outline-variant/30">
             <h3 className="text-[10px] font-bold text-[#FCA311] uppercase tracking-wider mb-2 flex items-center gap-2">
-              <Icon name="hub" className="text-sm" /> SIMULADOR DE EVENTOS
+              <Icon name="hub" className="text-sm" /> SIMULADOR DE EVENTOS <DemoBadge />
             </h3>
             <p className="text-[10px] text-slate-400 mb-5 leading-relaxed">
               Utilize o console abaixo para emitir solicitações de motoristas ou alertas do veículo pátio de forma instantânea.
@@ -430,9 +431,9 @@ export default function NotificationsPage() {
         </div>
 
         {/* Right Side: Feed */}
-        <div className="lg:col-span-8 flex flex-col">
+        <div className="min-w-0 lg:col-span-8 flex flex-col">
           {/* Tabs */}
-          <div className="flex gap-2 overflow-x-auto pb-4 pt-2 custom-scrollbar bg-background">
+          <div className="flex max-w-full gap-2 overflow-x-auto pb-4 pt-2 custom-scrollbar bg-background">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -490,7 +491,7 @@ export default function NotificationsPage() {
                   } flex items-center justify-center shrink-0`}>
                     <Icon name={notif.iconName} className={`text-sm ${notif.iconColor}`} />
                   </div>
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <h4 className="text-sm font-bold text-white mb-1 uppercase">{notif.title}</h4>
                     <p className="text-xs text-slate-400 mb-4">{notif.description}</p>
 
@@ -501,7 +502,7 @@ export default function NotificationsPage() {
                           <Icon name="check_circle" className="text-xs" /> ACORDO TÉCNICO DE HOMOLOGAÇÃO DE PÁTIO
                         </h5>
 
-                        <div className="grid grid-cols-3 gap-4 mb-4">
+                        <div className="grid grid-cols-1 gap-4 mb-4 sm:grid-cols-3">
                           <div>
                             <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">VEÍCULO ALOCADO</p>
                             <p className="text-[10px] font-bold text-white">{notif.solicitationData.vehicle}</p>
@@ -516,7 +517,7 @@ export default function NotificationsPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between border-t border-outline-variant/10 pt-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant/10 pt-3">
                           <div className="flex gap-6">
                             <div>
                               <p className="text-[8px] font-bold text-slate-500 uppercase mb-0.5">Carona/Passageiros</p>
@@ -527,7 +528,7 @@ export default function NotificationsPage() {
                               <p className="text-[10px] font-bold text-slate-300">{notif.solicitationData.requestedBy}</p>
                             </div>
                           </div>
-                          <div className="flex gap-2">
+                          <div className="flex flex-wrap gap-2">
                             {notif.ruvDetailData && (
                               <button
                                 onClick={() => setSelectedRuv(notif.ruvDetailData!)}

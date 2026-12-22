@@ -40,18 +40,9 @@ export class TravelService {
     return rows[0] || null;
   }
 
-  async resolveDriverId(vehicleId: string, driverId?: string): Promise<string> {
+  async resolveDriverId(_vehicleId: string, driverId?: string): Promise<string> {
     if (driverId?.trim()) return driverId.trim();
-    const linked = await query<{ id: string }>(
-      "SELECT id FROM drivers WHERE vehicle_id = $1 AND active = 1 LIMIT 1",
-      [vehicleId]
-    );
-    if (linked[0]) return linked[0].id;
-    const anyActive = await query<{ id: string }>(
-      "SELECT id FROM drivers WHERE active = 1 ORDER BY created_at ASC LIMIT 1"
-    );
-    if (anyActive[0]) return anyActive[0].id;
-    throw new Error("Motorista é obrigatório e nenhum motorista ativo foi encontrado.");
+    throw new Error("Motorista é obrigatório: informe driver_id de um motorista ativo.");
   }
 
   async validateRefs(vehicleId: string, driverId: string) {
@@ -61,6 +52,9 @@ export class TravelService {
     if (!vehicle) throw new Error("Veículo não cadastrado no sistema.");
     const driver = await driverService.findById(driverId);
     if (!driver) throw new Error("Motorista não cadastrado no sistema.");
+    if ((driver as { active?: number | boolean }).active === 0 || (driver as { active?: number | boolean }).active === false) {
+      throw new Error("Motorista inativo não pode ser atribuído a viagens.");
+    }
     if (vehicle.status === "inactive") {
       throw new Error("Veículo inativo não pode ser usado em viagens.");
     }
@@ -86,6 +80,27 @@ export class TravelService {
     }
     if (!data.vehicle_id?.trim()) {
       throw new Error("Veículo é obrigatório.");
+    }
+    if (data.origin.trim().length > 255 || data.destination.trim().length > 255) {
+      throw new Error("Origem e destino devem ter no máximo 255 caracteres.");
+    }
+    for (const [label, value] of [
+      ["Distância", data.distance_km],
+      ["Consumo", data.fuel_consumption],
+      ["Km inicial", data.km_start],
+      ["Km final", data.km_end],
+      ["Custo", data.cost],
+    ] as const) {
+      if (value !== undefined && value !== null && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
+        throw new Error(`${label} deve ser um número maior ou igual a zero.`);
+      }
+    }
+    if (
+      data.km_start !== undefined && data.km_end !== undefined &&
+      data.km_start !== null && data.km_end !== null &&
+      Number(data.km_end) > 0 && Number(data.km_end) < Number(data.km_start)
+    ) {
+      throw new Error("Km final não pode ser menor que o km inicial.");
     }
 
     const driverId = await this.resolveDriverId(data.vehicle_id, data.driver_id);
@@ -142,6 +157,23 @@ export class TravelService {
   async update(id: string, data: Partial<Travel> & { vehicle_id?: string; driver_id?: string }) {
     const current = await this.findById(id);
     if (!current) return null;
+    const allowedStatus = ["scheduled", "in_progress", "completed", "cancelled"];
+    if (data.status && !allowedStatus.includes(String(data.status))) {
+      throw new Error("Status de viagem inválido.");
+    }
+    for (const [label, value] of [
+      ["Distância", data.distance_km],
+      ["Consumo", data.fuel_consumption],
+      ["Km inicial", data.km_start],
+      ["Km final", data.km_end],
+      ["Custo", data.cost],
+    ] as const) {
+      if (value !== undefined && value !== null && (!Number.isFinite(Number(value)) || Number(value) < 0)) {
+        throw new Error(`${label} deve ser um número maior ou igual a zero.`);
+      }
+    }
+    if (data.origin !== undefined && !String(data.origin).trim()) throw new Error("Origem é obrigatória.");
+    if (data.destination !== undefined && !String(data.destination).trim()) throw new Error("Destino é obrigatório.");
 
     const vehicleId = data.vehicle_id ?? current.vehicle_id;
     const driverId = data.driver_id ?? current.driver_id;

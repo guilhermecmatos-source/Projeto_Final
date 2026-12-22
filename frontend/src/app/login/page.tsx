@@ -10,8 +10,8 @@ import { setStoredAuth } from "@/lib/auth-storage";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("admin@fleetai.com");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState("");
@@ -24,12 +24,6 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError("");
-
-    if (email.toLowerCase().includes("admin") && password !== "admin123") {
-      setError("Credenciais inválidas. Use admin@fleetai.com.br / admin123");
-      setLoading(false);
-      return;
-    }
 
     try {
       const { data } = await authApi.login(email.trim(), password);
@@ -57,9 +51,9 @@ export default function LoginPage() {
       <section className="flex w-full flex-col items-center justify-center p-4 md:p-8 relative z-10">
         <div className="w-full max-w-[400px] rounded-3xl border border-outline-variant/20 bg-[#0c132b]/95 backdrop-blur-md p-10 shadow-2xl">
           <header className="mb-8 text-center">
-            <h2 className="mb-2 text-2xl font-black text-white tracking-wide">Login</h2>
+            <h2 className="mb-2 text-2xl font-black text-white tracking-wide">Acesso ao sistema</h2>
             <p className="text-[10px] font-medium text-slate-400">
-              Faça login com a porta de acesso ou as contas rápidas.
+              Entre com seu e-mail e sua senha para acessar a plataforma.
             </p>
           </header>
 
@@ -71,8 +65,8 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">
-                Email
+              <label htmlFor="email" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                E-mail
               </label>
               <div className="relative">
                 <Icon name="mail" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm" />
@@ -81,16 +75,16 @@ export default function LoginPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-4 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
-                  placeholder="seu@email.com.br ou admin"
+                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-4 py-3 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500/50 transition"
+                  placeholder="seu@email.com.br" autoComplete="email"
                   required
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-500">
-                Password
+              <label htmlFor="password" className="mb-1.5 block text-[9px] font-bold uppercase tracking-widest text-slate-400">
+                Senha
               </label>
               <div className="relative">
                 <Icon name="key" className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm" />
@@ -99,13 +93,14 @@ export default function LoginPage() {
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-10 py-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500/50 transition"
-                  placeholder="••••••••••"
+                  className="w-full rounded-xl bg-[#0F172A] border border-outline-variant/30 pl-10 pr-10 py-3 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500/50 transition"
+                  placeholder="Sua senha" autoComplete="current-password"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition"
                 >
                   <Icon name={showPassword ? "visibility_off" : "visibility"} className="text-sm" />
@@ -121,13 +116,13 @@ export default function LoginPage() {
                   onChange={(e) => setRemember(e.target.checked)}
                   className="rounded border-outline-variant/30 bg-[#0F172A] text-blue-500 focus:ring-0 w-3 h-3"
                 />
-                <span className="text-[10px] font-medium text-slate-400">Lembrar me</span>
+                <span className="text-[10px] font-medium text-slate-400">Lembrar-me</span>
               </label>
               <Link
                 href="/forgot-password"
                 className="text-[10px] font-medium text-slate-400 hover:text-white transition"
               >
-                esqueci senha
+                Esqueci minha senha
               </Link>
             </div>
 
@@ -136,7 +131,7 @@ export default function LoginPage() {
               disabled={loading}
               className="mt-6 w-full rounded-full bg-[#6c1628] hover:bg-[#841E34] py-3.5 text-[10px] font-black uppercase tracking-widest text-white transition shadow-lg shadow-red-900/20 disabled:opacity-50"
             >
-              {loading ? "ENTRANDO..." : "LOGIN"}
+              {loading ? "ENTRANDO..." : "ENTRAR"}
             </button>
             
             <div className="pt-2 text-center">

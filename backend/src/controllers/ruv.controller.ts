@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import { ruvService, RuvRequest } from "../services/ruv.service";
 import { auditService } from "../services/audit.service";
 import { sendError } from "../utils/errors";
+import { isManagerRole } from "../utils/validators";
 
 function mapRuvToFrontend(ruv: RuvRequest | null) {
   if (!ruv) return ruv;
@@ -29,7 +30,10 @@ export class RuvController {
       else dbStatus = status;
 
       const items = await ruvService.findAll(dbStatus);
-      return res.json(items.map(mapRuvToFrontend));
+      const visible = isManagerRole(req.user?.role)
+        ? items
+        : items.filter((i) => String(i.requester_id) === String(req.user?.userId));
+      return res.json(visible.map(mapRuvToFrontend));
     } catch (err) {
       console.error("[ruvController.list]", err);
       return sendError(res, 500, "Erro ao carregar solicitações RUV");
@@ -40,6 +44,9 @@ export class RuvController {
     try {
       const item = await ruvService.findById(req.params.id);
       if (!item) return sendError(res, 404, "Solicitação não encontrada");
+      if (!isManagerRole(req.user?.role) && String(item.requester_id) !== String(req.user?.userId)) {
+        return sendError(res, 403, "Permissão insuficiente");
+      }
       return res.json(mapRuvToFrontend(item));
     } catch (err) {
       console.error("[ruvController.get]", err);
@@ -69,7 +76,8 @@ export class RuvController {
         alt_destination: body.alt_destination,
         alt_objective: body.alt_objective,
         vehicle_id: body.vehicle_id,
-        driver_id: body.driver_id,
+        // Atribuir motorista é decisão de administrador/gestor.
+        driver_id: isManagerRole(req.user?.role) ? body.driver_id : undefined,
       });
       await auditService.log({
         entityType: "ruv_request",

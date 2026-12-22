@@ -118,7 +118,7 @@ export default function DriversPage() {
         actions={
           <>
             <span className="rounded-full border border-error/40 bg-error-container/30 px-3 py-1 text-xs font-bold text-error">
-              Offline Mode (Mirror Local)
+              Modo offline (cópia local)
             </span>
             <ActionButton onClick={() => { setModalOpen(true); setProfileFile(null); setCnhFile(null); setMessage(""); }}>
               <Icon name="person_add" />

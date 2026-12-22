@@ -6,15 +6,22 @@ const router = Router();
 
 router.use(authenticate);
 
-router.get("/", (req, res) => driverController.list(req, res));
-router.get("/:id/score", (req, res) => driverController.score(req, res));
-router.get("/:id", (req, res) => driverController.get(req, res));
-router.post("/", authorize("administrador", "gestor", "admin", "attendant"), (req, res) =>
+// Leitura: gestor vê tudo com documentos; motorista só o próprio sanitizado.
+router.get("/", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  driverController.list(req, res)
+);
+router.get("/:id/score", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  driverController.score(req, res)
+);
+router.get("/:id", authorize("administrador", "gestor", "motorista"), (req, res) =>
+  driverController.get(req, res)
+);
+router.post("/", authorize("administrador", "gestor"), (req, res) =>
   driverController.create(req, res)
 );
-router.put("/:id", authorize("administrador", "gestor", "admin", "attendant"), (req, res) =>
+router.put("/:id", authorize("administrador", "gestor"), (req, res) =>
   driverController.update(req, res)
 );
-router.delete("/:id", authorize("admin"), (req, res) => driverController.delete(req, res));
+router.delete("/:id", authorize("administrador"), (req, res) => driverController.delete(req, res));
 
 export default router;

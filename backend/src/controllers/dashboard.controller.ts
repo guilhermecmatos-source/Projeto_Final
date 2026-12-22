@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { dashboardService } from "../services/dashboard.service";
 import { sendError } from "../utils/errors";
+import { isManagerRole } from "../utils/validators";
 
 export class DashboardController {
   async index(req: Request, res: Response) {
@@ -14,6 +15,12 @@ export class DashboardController {
         dashboardService.getDemandForecast(),
         dashboardService.getPeriodEvolution(dateFrom, dateTo),
       ]);
+      if (!isManagerRole(req.user?.role)) {
+        // Sem financeiro para motorista/solicitante.
+        const safeKpis = { ...kpis, fuelCost: null };
+        const safeEvolution = evolution.map((e) => ({ ...e, combustivel: null }));
+        return res.json({ kpis: safeKpis, alerts, vehicles, forecast, evolution: safeEvolution });
+      }
       return res.json({ kpis, alerts, vehicles, forecast, evolution });
     } catch (err) {
       console.error("[dashboard]", err);

@@ -6,6 +6,7 @@ import {
   validateEmail,
   validateRg,
   validateUserRole,
+  validateStrongPassword,
   normalizeRole,
   FleetUserRole,
 } from "../utils/validators";
@@ -91,6 +92,11 @@ export class UserService {
       const ro = validateUserRole(data.role);
       if (!ro.valid) return ro.message ?? "Perfil inválido.";
     }
+    if (data.password) {
+      const pw = validateStrongPassword(data.password);
+      if (!pw.valid) return pw.message ?? "Senha fraca.";
+    }
+    if (data.name !== undefined && !data.name.trim()) return "Nome é obrigatório.";
     return null;
   }
 
@@ -135,6 +141,13 @@ export class UserService {
     return toPublic(rows[0] as User & { cpf?: string; rg?: string; cargo?: string; unidade?: string });
   }
 
+  async countAdmins(): Promise<number> {
+    const rows = await query<{ c: string }>(
+      "SELECT CAST(COUNT(*) AS CHAR) as c FROM users WHERE role IN ('administrador', 'admin')"
+    );
+    return parseInt(rows[0]?.c ?? "0", 10);
+  }
+
   async update(
     id: string,
     data: Partial<{
@@ -146,6 +159,7 @@ export class UserService {
       rg: string;
       cargo: string;
       unidade: string;
+      _actorId?: string;
     }>
   ) {
     const err = this.validatePayload(data, true);
@@ -153,6 +167,22 @@ export class UserService {
 
     const current = await this.findById(id);
     if (!current) return null;
+
+    if (data.role && normalizeRole(data.role) !== "administrador" && current.role === "administrador") {
+      if (data._actorId && data._actorId === id) {
+        throw new Error("Administrador não pode rebaixar a si mesmo.");
+      }
+      if ((await this.countAdmins()) <= 1) {
+        throw new Error("Não é possível rebaixar o último administrador.");
+      }
+    }
+    if (data.email && data.email.trim().toLowerCase() !== current.email) {
+      const dup = await query("SELECT id FROM users WHERE email = $1 AND id <> $2", [
+        data.email.trim().toLowerCase(),
+        id,
+      ]);
+      if (dup.length > 0) throw new Error("E-mail já cadastrado.");
+    }
 
     let passwordHash: string | undefined;
     if (data.password) {
@@ -185,7 +215,15 @@ export class UserService {
     return this.findById(id);
   }
 
-  async delete(id: string) {
+  async delete(id: string, actorId?: string) {
+    const current = await this.findById(id);
+    if (!current) return false;
+    if (actorId && actorId === id) {
+      throw new Error("Administrador não pode excluir a si mesmo.");
+    }
+    if (current.role === "administrador" && (await this.countAdmins()) <= 1) {
+      throw new Error("Não é possível excluir o último administrador.");
+    }
     const rows = await query("DELETE FROM users WHERE id = $1 RETURNING id", [id]);
     return rows.length > 0;
   }
@@ -195,7 +233,15 @@ export class UserService {
     return this.findById(id);
   }
 
-  async reject(id: string) {
+  async reject(id: string, actorId?: string) {
+    const current = await this.findById(id);
+    if (!current) return false;
+    if (actorId && actorId === id) {
+      throw new Error("Administrador não pode excluir a si mesmo.");
+    }
+    if (current.role === "administrador" && (await this.countAdmins()) <= 1) {
+      throw new Error("Não é possível excluir o último administrador.");
+    }
     await query("DELETE FROM users WHERE id = $1", [id]);
     return true;
   }

@@ -21,6 +21,18 @@ export class FuelService {
     );
   }
 
+  async findById(id: string) {
+    const rows = await query<FuelRecord & { vehicle_plate: string; driver_name?: string | null }>(
+      `SELECT f.*, v.plate as vehicle_plate, d.name as driver_name
+       FROM fuel_records f
+       JOIN vehicles v ON v.id = f.vehicle_id
+       LEFT JOIN drivers d ON d.id = f.driver_id
+       WHERE f.id = $1`,
+      [id]
+    );
+    return rows[0] || null;
+  }
+
   async create(data: {
     vehicle_id: string;
     driver_id?: string;
@@ -38,12 +50,26 @@ export class FuelService {
     const mileageCheck = validatePositiveNumber(data.mileage_at_fill, "Odômetro", true);
     if (!mileageCheck.valid) throw new Error(mileageCheck.message);
 
+    if (!data.vehicle_id?.trim()) throw new Error("Veículo é obrigatório.");
+    if (data.station && data.station.trim().length > 255) {
+      throw new Error("Posto deve ter no máximo 255 caracteres.");
+    }
+    if (data.filled_at && Number.isNaN(new Date(data.filled_at).getTime())) {
+      throw new Error("Data do abastecimento inválida.");
+    }
     const vehicles = await query<{ id: string }>(
       "SELECT id FROM vehicles WHERE id = $1 LIMIT 1",
       [data.vehicle_id]
     );
     if (!vehicles[0]) {
       throw new Error("Veículo não encontrado.");
+    }
+    if (data.driver_id) {
+      const drivers = await query<{ id: string }>(
+        "SELECT id FROM drivers WHERE id = $1 LIMIT 1",
+        [data.driver_id]
+      );
+      if (!drivers[0]) throw new Error("Motorista não encontrado.");
     }
 
     const id = crypto.randomUUID();
@@ -72,6 +98,83 @@ export class FuelService {
     );
 
     return rows[0];
+  }
+
+  async update(
+    id: string,
+    data: Partial<{
+      vehicle_id: string;
+      driver_id: string | null;
+      liters: number;
+      cost: number;
+      mileage_at_fill: number;
+      station: string;
+      filled_at: string;
+      receipt_url: string;
+    }>
+  ) {
+    const current = await this.findById(id);
+    if (!current) return null;
+    const liters = data.liters !== undefined ? Number(data.liters) : Number(current.liters);
+    const cost = data.cost !== undefined ? Number(data.cost) : Number(current.cost);
+    const mileage =
+      data.mileage_at_fill !== undefined
+        ? Number(data.mileage_at_fill)
+        : Number(current.mileage_at_fill);
+    const litersCheck = validatePositiveNumber(liters, "Litros");
+    if (!litersCheck.valid) throw new Error(litersCheck.message);
+    const costCheck = validatePositiveNumber(cost, "Valor");
+    if (!costCheck.valid) throw new Error(costCheck.message);
+    const mileageCheck = validatePositiveNumber(mileage, "Odômetro", true);
+    if (!mileageCheck.valid) throw new Error(mileageCheck.message);
+    if (data.filled_at && Number.isNaN(new Date(data.filled_at).getTime())) {
+      throw new Error("Data do abastecimento inválida.");
+    }
+    const vehicleId = data.vehicle_id ?? current.vehicle_id;
+    const vehicles = await query<{ id: string }>(
+      "SELECT id FROM vehicles WHERE id = $1 LIMIT 1",
+      [vehicleId]
+    );
+    if (!vehicles[0]) throw new Error("Veículo não encontrado.");
+    const driverId = data.driver_id !== undefined ? data.driver_id : current.driver_id;
+    if (driverId) {
+      const drivers = await query<{ id: string }>(
+        "SELECT id FROM drivers WHERE id = $1 LIMIT 1",
+        [driverId]
+      );
+      if (!drivers[0]) throw new Error("Motorista não encontrado.");
+    }
+    await query(
+      `UPDATE fuel_records SET
+        vehicle_id = $2,
+        driver_id = $3,
+        liters = $4,
+        cost = $5,
+        mileage_at_fill = $6,
+        station = COALESCE($7, station),
+        filled_at = COALESCE($8, filled_at),
+        suspicious = $9,
+        receipt_url = COALESCE($10, receipt_url)
+       WHERE id = $1`,
+      [
+        id,
+        vehicleId,
+        driverId || null,
+        liters,
+        cost,
+        mileage,
+        data.station?.trim() || undefined,
+        data.filled_at || undefined,
+        liters > SUSPICIOUS_LITERS,
+        data.receipt_url || undefined,
+      ]
+    );
+    return this.findById(id);
+  }
+
+  async delete(id: string) {
+    const rows = await query("DELETE FROM fuel_records WHERE id = $1 RETURNING id", [id]);
+    return rows.length > 0;
   }
 
   async getReport(vehicleId?: string) {

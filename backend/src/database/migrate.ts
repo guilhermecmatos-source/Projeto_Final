@@ -197,6 +197,8 @@ async function migrate() {
     await ensureColumn(conn, "drivers", "profile_image_url", "profile_image_url VARCHAR(512) NULL");
     await ensureColumn(conn, "drivers", "cnh_image_url", "cnh_image_url VARCHAR(512) NULL");
     await ensureColumn(conn, "drivers", "cnh_pdf_url", "cnh_pdf_url VARCHAR(512) NULL");
+    // Vínculo login (users) <-> cadastro de motorista, para IDOR/posse.
+    await ensureColumn(conn, "drivers", "user_id", "user_id CHAR(36) NULL");
 
     await conn.query(`
       CREATE TABLE IF NOT EXISTS partners (
@@ -446,6 +448,7 @@ async function migrate() {
 
     await ensureIndex(conn, "users", "idx_users_status", "status");
     await ensureIndex(conn, "drivers", "idx_drivers_vehicle", "vehicle_id");
+    await ensureIndex(conn, "drivers", "idx_drivers_user", "user_id");
     await ensureIndex(conn, "travels", "idx_travels_status", "status");
     await ensureIndex(conn, "travels", "idx_travels_created", "created_at");
     await ensureIndex(conn, "fuel_records", "idx_fuel_vehicle_filled", "vehicle_id, filled_at");

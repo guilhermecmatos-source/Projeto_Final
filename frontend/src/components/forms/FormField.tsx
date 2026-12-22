@@ -60,7 +60,7 @@ export default function FormField({
           className="input-fleet"
           required={required}
           disabled={disabled}
-          defaultValue=""
+          defaultValue={defaultValue ?? ""}
         >
           {options.map((o) => (
             <option key={o.value} value={o.value} disabled={o.value === ""}>
@@ -77,6 +77,7 @@ export default function FormField({
           required={required}
           disabled={disabled}
           rows={rows}
+          defaultValue={defaultValue}
         />
       ) : (
         <input

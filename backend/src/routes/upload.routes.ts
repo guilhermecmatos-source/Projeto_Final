@@ -8,7 +8,7 @@ const router = Router();
 router.use(authenticate);
 router.post(
   "/",
-  authorize("administrador", "gestor", "admin", "attendant", "solicitante"),
+  authorize("administrador", "gestor", "motorista", "solicitante"),
   upload.single("file"),
   (req, res) => uploadController.uploadFile(req, res)
 );

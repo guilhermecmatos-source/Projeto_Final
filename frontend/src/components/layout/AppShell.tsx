@@ -16,6 +16,8 @@ import { canAccessRoute, normalizeRole } from "@/lib/permissions";
 import Icon from "@/components/ui/Icon";
 import type { TelemetryAlert } from "@/types";
 import { io } from "socket.io-client";
+import { getSocketUrl } from "@/lib/socket-url";
+import { getStoredAuth } from "@/lib/auth-storage";
 
 interface AppShellProps {
   children: ReactNode;
@@ -64,12 +66,10 @@ export default function AppShell({
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const backendUrl =
-      typeof window !== "undefined" && window.location.hostname === "localhost"
-        ? "http://localhost:3001"
-        : "";
+    const socketUrl = getSocketUrl();
+    if (!socketUrl) return;
 
-    const socket = io(backendUrl);
+    const socket = io(socketUrl, { auth: { token: getStoredAuth().token ?? "" } });
 
     socket.on("connect", () => {
       console.log("[ws] Conectado ao servidor Socket.io do backend");
@@ -255,7 +255,7 @@ export default function AppShell({
 
             {/* Corpo dos termos */}
             <div className="mb-5 max-h-40 overflow-y-auto rounded-lg border border-outline-variant/40 bg-surface-container-high p-4 text-xs leading-relaxed text-on-surface-variant">
-              <p className="mb-2 font-bold text-on-surface">FleetAI Operational Control — Acordo de Privacidade e Uso</p>
+              <p className="mb-2 font-bold text-on-surface">FleetAI — Controle Operacional — Acordo de Privacidade e Uso</p>
               <p className="mb-2">
                 Ao acessar esta plataforma, você concorda com a coleta, armazenamento e processamento de dados operacionais
                 de frota, incluindo geolocalização de veículos, registros de viagens, abastecimentos e dados de condutores,
@@ -317,7 +317,7 @@ export default function AppShell({
                 />
                 <span className="text-xs text-on-surface-variant">
                   Li, compreendi e aceito os Termos de Uso Corporativos e a Política de Privacidade da plataforma
-                  <strong className="text-[#FCA311]"> FleetAI Operational Control</strong>, conforme a LGPD.
+                  <strong className="text-[#FCA311]"> FleetAI — Controle Operacional</strong>, conforme a LGPD.
                 </span>
               </label>
 
@@ -395,7 +395,7 @@ export default function AppShell({
         </div>
       </div>
 
-      <MobileBottomNav onOpenMenu={() => setSidebarOpen(true)} />
+      <MobileBottomNav user={user} onOpenMenu={() => setSidebarOpen(true)} />
     </div>
   );
 }

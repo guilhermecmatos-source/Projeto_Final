@@ -177,6 +177,9 @@ export const contractsApi = {
 export const fuelApi = {
   list: () => api.get("/fuel"),
   create: (data: Record<string, unknown>) => api.post("/fuel", data),
+  // Mesmo padrão REST dos outros módulos (vehicles/drivers/travels).
+  update: (id: string, data: Record<string, unknown>) => api.put(`/fuel/${id}`, data),
+  remove: (id: string) => api.delete(`/fuel/${id}`),
   report: (vehicleId?: string) =>
     api.get("/fuel/report", { params: vehicleId ? { vehicleId } : {} }),
   monthly: (plate?: string) =>
@@ -186,6 +189,8 @@ export const fuelApi = {
 export const maintenanceApi = {
   list: () => api.get("/maintenance"),
   create: (data: Record<string, unknown>) => api.post("/maintenance", data),
+  update: (id: string, data: Record<string, unknown>) => api.put(`/maintenance/${id}`, data),
+  remove: (id: string) => api.delete(`/maintenance/${id}`),
   complete: (id: string) => api.patch(`/maintenance/${id}/complete`),
   alerts: () => api.get("/maintenance/alerts"),
 };

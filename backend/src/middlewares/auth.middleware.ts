@@ -3,19 +3,31 @@ import jwt from "jsonwebtoken";
 import { UserRole } from "../models/types";
 import { normalizeRole, FleetUserRole } from "../utils/validators";
 import { getJwtSecret } from "../config/env";
+import { isTokenRevoked } from "../services/token-denylist";
 
 export interface AuthPayload {
   userId: string;
   email: string;
   role: UserRole;
+  jti?: string;
+  exp?: number;
 }
 
 declare global {
   namespace Express {
     interface Request {
       user?: AuthPayload;
+      authToken?: string;
     }
   }
+}
+
+export function verifyAuthToken(token: string): AuthPayload {
+  const payload = jwt.verify(token, getJwtSecret()) as AuthPayload;
+  if (isTokenRevoked(token, payload.jti)) {
+    throw new Error("TOKEN_REVOKED");
+  }
+  return { ...payload, role: normalizeRole(payload.role) as UserRole };
 }
 
 export function authenticate(
@@ -34,8 +46,8 @@ export function authenticate(
   }
 
   try {
-    const payload = jwt.verify(token, getJwtSecret()) as AuthPayload;
-    req.user = payload;
+    req.user = verifyAuthToken(token);
+    req.authToken = token;
     next();
   } catch {
     return res.status(401).json({ error: "Invalid or expired token" });

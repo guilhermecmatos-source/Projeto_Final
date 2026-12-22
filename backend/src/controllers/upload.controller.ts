@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import { query } from "../database/connection";
 import { getUploadPublicPath } from "../middlewares/upload.middleware";
 import { sendError } from "../utils/errors";
+import { driverService } from "../services/driver.service";
+import { isManagerRole, normalizeRole } from "../utils/validators";
 
 const ALLOWED_ENTITY_TYPES = new Set([
   "driver_cnh",
@@ -22,6 +24,20 @@ export class UploadController {
       const entityType = ALLOWED_ENTITY_TYPES.has(rawType) ? rawType : "generic";
       const entityId = req.body.entityId ? String(req.body.entityId).trim() : null;
       const publicPath = getUploadPublicPath(req.file.filename);
+
+      if (!isManagerRole(req.user?.role)) {
+        if (entityType === "driver_cnh" || entityType === "driver_profile") {
+          const ownId =
+            normalizeRole(req.user?.role ?? "") === "motorista"
+              ? await driverService.findOwnDriverId(req.user!.userId)
+              : null;
+          if (!entityId || !ownId || ownId !== entityId) {
+            return sendError(res, 403, "Permissão insuficiente");
+          }
+        } else if (entityType !== "fuel_receipt" && entityType !== "generic") {
+          return sendError(res, 403, "Permissão insuficiente");
+        }
+      }
 
       await query(
         `INSERT INTO uploads (entity_type, entity_id, filename, mime_type, path, size_bytes)

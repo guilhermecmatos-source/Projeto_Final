@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import SideProfilePanel from "./SideProfilePanel";
 import Icon from "@/components/ui/Icon";
+import AuthenticatedImage from "@/components/ui/AuthenticatedImage";
 import { partnersApi, uploadsApi } from "@/services/api";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -168,7 +169,7 @@ export default function PartnerProfilePanel({ partnerId, onClose }: PartnerProfi
             <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-xl border border-outline-variant bg-surface-container-high">
               {partner.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={partner.logo_url} alt="" className="h-full w-full object-cover" />
+                <AuthenticatedImage src={partner.logo_url} alt="" className="h-full w-full object-cover" />
               ) : (
                 <Icon name="store" className="text-2xl text-primary" />
               )}
@@ -230,7 +231,7 @@ export default function PartnerProfilePanel({ partnerId, onClose }: PartnerProfi
               {images.map((img) => (
                 <a key={img.id} href={img.path} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-outline-variant">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.path} alt={img.filename} className="h-24 w-full object-cover" />
+                  <AuthenticatedImage src={img.path} alt={img.filename} className="h-24 w-full object-cover" />
                 </a>
               ))}
             </div>

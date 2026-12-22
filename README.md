@@ -59,9 +59,11 @@ docker compose up --build
 |---------|-----|
 | Frontend | http://localhost:3000 |
 | API (health) | http://localhost:3001/health |
-| Login padrão | `admin@fleetai.com` / `admin123` |
+| Login inicial | `admin@fleetai.com` com a senha de `SEED_ADMIN_PASSWORD` do `.env`; se não definir, o seed gera uma senha aleatória e mostra uma única vez no log do backend na primeira instalação |
 
 O frontend aguarda o backend ficar saudável antes de iniciar.
+
+> **Credenciais:** não existe mais senha padrão conhecida. Defina segredos fortes no `.env` (veja `.env.example`) antes de subir. Se alguma senha antiga de exemplo já foi usada fora da sua máquina, **troque/rode essa senha** (admin, MySQL e `JWT_SECRET`) — ela deve ser considerada pública. Para redefinir o admin: `RESET_ADMIN_PASSWORD='senha-forte' npm run db:reset-admin` dentro de `backend/` (a senha não é impressa). O MySQL do compose não expõe porta para fora; backend/frontend escutam só em `127.0.0.1` por padrão.
 
 ---
 

@@ -32,7 +32,7 @@ export default function AuthHero({ imageUrl = "", alt = "" }: AuthHeroProps) {
         </span>
         <div>
           <p className="font-black text-[#FCA311] tracking-widest text-lg">FLEETAI</p>
-          <p className="text-[8px] font-bold tracking-widest text-slate-500">CONTROL SYSTEM</p>
+          <p className="text-[8px] font-bold tracking-widest text-slate-500">SISTEMA DE CONTROLE</p>
         </div>
       </header>
 

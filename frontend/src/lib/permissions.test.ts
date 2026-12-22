@@ -5,6 +5,7 @@ import { User } from "@/types";
 const admin: User = { id: "1", name: "Admin", email: "a@test.com", role: "administrador", status: "ativo" };
 const gestor: User = { id: "2", name: "Gestor", email: "g@test.com", role: "gestor", status: "ativo" };
 const solicitante: User = { id: "3", name: "Sol", email: "s@test.com", role: "solicitante", status: "ativo" };
+const motorista: User = { id: "4", name: "Mot", email: "m@test.com", role: "motorista", status: "ativo" };
 
 describe("normalizeRole", () => {
   it("normaliza alias admin para administrador", () => {
@@ -31,6 +32,24 @@ describe("canAccessRoute", () => {
 
   it("permite rota não mapeada por padrão", () => {
     expect(canAccessRoute(solicitante, "/travels/register")).toBe(true);
+  });
+});
+
+describe("motorista", () => {
+  it("não vê financeiro, relatórios, inteligência nem usuários", () => {
+    for (const href of ["/comercial", "/reports", "/bi", "/intelligence", "/users", "/settings", "/vehicles", "/drivers", "/maintenance"]) {
+      expect(canAccessRoute(motorista, href)).toBe(false);
+    }
+  });
+  it("vê o básico da operação dele", () => {
+    for (const href of ["/dashboard", "/travels", "/fuel", "/inspection", "/logistics", "/notifications", "/profile"]) {
+      expect(canAccessRoute(motorista, href)).toBe(true);
+    }
+  });
+  it("administrador continua vendo tudo", () => {
+    for (const href of ["/comercial", "/reports", "/intelligence", "/users", "/settings"]) {
+      expect(canAccessRoute(admin, href)).toBe(true);
+    }
   });
 });
 

@@ -104,3 +104,24 @@ export function validatePositiveNumber(
   if (Number.isNaN(n) || n < 0) return { valid: false, message: `${label} inválido.` };
   return { valid: true };
 }
+
+/** Senha forte (mesma regra do servidor): 10+ caracteres, maiúscula, minúscula e número. */
+export const PASSWORD_MIN_LENGTH = 10;
+export const PASSWORD_HINT =
+  "Use pelo menos 10 caracteres, com letra maiúscula, letra minúscula e número.";
+
+export function validatePassword(password: string): { valid: boolean; message?: string } {
+  if (!password || password.length < PASSWORD_MIN_LENGTH) {
+    return {
+      valid: false,
+      message: `A senha deve ter no mínimo ${PASSWORD_MIN_LENGTH} caracteres.`,
+    };
+  }
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password)) {
+    return {
+      valid: false,
+      message: "A senha deve misturar letras maiúsculas, minúsculas e números.",
+    };
+  }
+  return { valid: true };
+}

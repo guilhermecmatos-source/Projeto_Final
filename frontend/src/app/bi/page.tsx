@@ -158,8 +158,8 @@ export default function BiPage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="BI & ANALYTICS"
-        title="Business Intelligence & Analytics"
+        breadcrumb="BI e Análises"
+        title="Inteligência de Negócios e Análises"
         subtitle="Análise de desempenho, custos, consumo e produtividade da frota em tempo real."
         actions={
           <div className="flex items-center gap-2">
@@ -185,7 +185,7 @@ export default function BiPage() {
       />
 
       {/* Filter Bar */}
-      <div className="mb-6 flex items-center gap-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3">
         <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Período:</span>
         {FILTERS.map(f => (
           <button

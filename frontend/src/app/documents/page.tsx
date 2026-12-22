@@ -208,7 +208,7 @@ export default function DocumentsPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Doc List */}
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           {/* Filters */}
           <div className="raised-card p-4 mb-4 space-y-3">
             <div className="relative">

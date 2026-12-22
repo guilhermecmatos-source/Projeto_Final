@@ -32,8 +32,8 @@ export class PredictiveService {
         vehicleId,
         type: "preventive_maintenance",
         severity: kmSinceService >= PREVENTIVE_KM_THRESHOLD * 1.5 ? "high" : "medium",
-        message: `Vehicle ${vehicle.plate} has traveled ${kmSinceService} km since last preventive service.`,
-        recommendation: "Schedule preventive maintenance within 7 days.",
+        message: `Veículo ${vehicle.plate} rodou ${Number(kmSinceService).toLocaleString("pt-BR")} km desde a última manutenção preventiva.`,
+        recommendation: "Agende a manutenção preventiva em até 7 dias.",
       });
     }
 
@@ -54,8 +54,8 @@ export class PredictiveService {
           vehicleId,
           type: "suspicious_fuel",
           severity: "high",
-          message: `Abnormal fuel volume detected: ${record.liters} liters.`,
-          recommendation: "Review fuel receipt and verify tank capacity.",
+          message: `Volume de combustível anormal detectado: ${record.liters} litros.`,
+          recommendation: "Revise o cupom de abastecimento e verifique a capacidade do tanque.",
         });
       }
     }
@@ -150,8 +150,8 @@ export class PredictiveService {
         vehicleId: "",
         type: "driver_performance",
         severity: "medium",
-        message: `Driver ${d.name} has a low performance score (${d.score}).`,
-        recommendation: "Schedule driver evaluation and training.",
+        message: `Motorista ${d.name} está com pontuação de desempenho baixa (${d.score}).`,
+        recommendation: "Agende avaliação e treinamento do motorista.",
       });
     }
 

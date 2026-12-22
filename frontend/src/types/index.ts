@@ -108,7 +108,7 @@ export interface Kpis {
   vehicles: { total: number; active: number };
   drivers: number;
   travels: { total: number; completed: number };
-  fuelCost: number;
+  fuelCost: number | null;
   pendingMaintenance: number;
   ruv?: { total: number; approved: number };
 }

@@ -10,7 +10,7 @@ import ListPageStates from "@/components/ui/ListPageStates";
 import { usersApi } from "@/services/api";
 import { extractApiError } from "@/lib/api-errors";
 import { User } from "@/types";
-import { validateCpf, validateEmail } from "@/lib/validators";
+import { PASSWORD_HINT, PASSWORD_MIN_LENGTH, validateCpf, validateEmail, validatePassword } from "@/lib/validators";
 
 const ROLES = [
   { value: "solicitante", label: "Solicitante (Motorista)" },
@@ -68,6 +68,8 @@ export default function UsersPage() {
     setError("");
     const em = validateEmail(form.email);
     if (!em.valid) return setError(em.message ?? "E-mail inválido");
+    const pw = validatePassword(form.password);
+    if (!pw.valid) return setError(pw.message ?? PASSWORD_HINT);
     if (form.cpf) {
       const cp = validateCpf(form.cpf);
       if (!cp.valid) return setError(cp.message ?? "CPF inválido");
@@ -107,7 +109,7 @@ export default function UsersPage() {
   return (
     <AppShell>
       <PageHeader
-        breadcrumb="SEDE CENTRAL / UNIDADE OPERACIONAL / USERS"
+        breadcrumb="Usuários"
         title="Gestão de Usuários"
         subtitle="Controle de perfis corporativos e restrições de privilégios rbac."
         actions={
@@ -239,7 +241,8 @@ export default function UsersPage() {
           </div>
           <div>
             <label className="mb-1 block text-[10px] font-bold uppercase text-on-surface-variant">Senha</label>
-            <input className="input-fleet" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            <input className="input-fleet" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={PASSWORD_MIN_LENGTH} autoComplete="new-password" placeholder="Mínimo 10 caracteres, com maiúscula, minúscula e número" required />
+            <p className="mt-1 text-[10px] text-on-surface-variant">{PASSWORD_HINT}</p>
           </div>
           <div>
             <label className="mb-1 block text-[10px] font-bold uppercase text-on-surface-variant">Perfil de Privilégios</label>

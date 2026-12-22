@@ -30,7 +30,7 @@ const swaggerDefinition = {
         required: ["email", "password"],
         properties: {
           email: { type: "string", format: "email", example: "admin@fleetplatform.com" },
-          password: { type: "string", example: "Admin@123" },
+          password: { type: "string", format: "password" },
         },
       },
       RegisterRequest: {
@@ -39,7 +39,7 @@ const swaggerDefinition = {
         properties: {
           name: { type: "string" },
           email: { type: "string", format: "email" },
-          password: { type: "string", minLength: 6 },
+          password: { type: "string", format: "password", minLength: 10 },
         },
       },
       AuthResponse: {
@@ -52,7 +52,7 @@ const swaggerDefinition = {
               id: { type: "string" },
               name: { type: "string" },
               email: { type: "string" },
-              role: { type: "string", enum: ["admin", "attendant", "client"] },
+              role: { type: "string", enum: ["administrador", "gestor", "motorista", "solicitante"] },
             },
           },
         },

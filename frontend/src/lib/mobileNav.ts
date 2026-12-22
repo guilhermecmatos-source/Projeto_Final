@@ -4,10 +4,10 @@ export interface MobileNavItem {
   icon: string;
 }
 
-/** Atalhos principais na barra inferior (mobile). */
+/** Atalhos principais na barra inferior (mobile). Filtrados por papel no componente. */
 export const MOBILE_BOTTOM_NAV: MobileNavItem[] = [
   { href: "/dashboard", label: "Início", icon: "dashboard" },
   { href: "/travels", label: "Viagens", icon: "alt_route" },
-  { href: "/vehicles", label: "Frota", icon: "directions_car" },
-  { href: "/drivers", label: "Pilotos", icon: "person" },
+  { href: "/fuel", label: "Abastecer", icon: "local_gas_station" },
+  { href: "/inspection", label: "Inspeções", icon: "fact_check" },
 ];

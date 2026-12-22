@@ -3,10 +3,11 @@ import jwt from "jsonwebtoken";
 import { query } from "../database/connection";
 import { User, UserRole } from "../models/types";
 import { AuthPayload } from "../middlewares/auth.middleware";
-import { normalizeRole, validateEmail } from "../utils/validators";
+import crypto from "crypto";
+import { normalizeRole, validateEmail, validateStrongPassword } from "../utils/validators";
 import { getJwtSecret } from "../config/env";
 
-const SELF_REGISTER_ALLOWED_ROLES = new Set(["solicitante", "motorista", "gestor"]);
+const SELF_REGISTER_ALLOWED_ROLES = new Set(["solicitante", "motorista"]);
 
 export class AuthService {
   async login(email: string, password: string) {
@@ -43,6 +44,7 @@ export class AuthService {
 
     const token = jwt.sign(payload, getJwtSecret(), {
       expiresIn: "8h",
+      jwtid: crypto.randomUUID(),
     });
 
     return {
@@ -66,8 +68,9 @@ export class AuthService {
     if (!emailCheck.valid) {
       throw new Error(emailCheck.message ?? "E-mail inválido.");
     }
-    if (!password || password.length < 6) {
-      throw new Error("A senha deve ter no mínimo 6 caracteres.");
+    const pwCheck = validateStrongPassword(password ?? "");
+    if (!pwCheck.valid) {
+      throw new Error(pwCheck.message ?? "Senha fraca.");
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -101,8 +104,9 @@ export class AuthService {
   async createAttendant(name: string, email: string, password: string) {
     const trimmedName = name.trim();
     const emailCheck = validateEmail(email);
-    if (!trimmedName || !emailCheck.valid || !password || password.length < 6) {
-      throw new Error("Dados inválidos para criação de gestor.");
+    const pwCheck = validateStrongPassword(password ?? "");
+    if (!trimmedName || !emailCheck.valid || !pwCheck.valid) {
+      throw new Error(pwCheck.message ?? "Dados inválidos para criação de gestor.");
     }
     const normalizedEmail = email.trim().toLowerCase();
     const existing = await query<{ id: string }>(

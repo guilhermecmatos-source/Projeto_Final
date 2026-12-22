@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { authService } from "../services/auth.service";
 import { sendError } from "../utils/errors";
+import { revokeToken } from "../services/token-denylist";
 
 export class AuthController {
   async login(req: Request, res: Response) {
@@ -84,7 +85,10 @@ export class AuthController {
     }
   }
 
-  logout(_req: Request, res: Response) {
+  logout(req: Request, res: Response) {
+    if (req.authToken) {
+      revokeToken(req.authToken, req.user?.jti, req.user?.exp);
+    }
     return res.json({ message: "Logged out successfully" });
   }
 
